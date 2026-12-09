@@ -13,12 +13,12 @@ return {
 	},
 
 	Sfx = {
-		Steal = 0, -- al agarrar el sueño
-		Wake = 0, -- cuando despierta la pesadilla (rugido / risa)
-		Caught = 0, -- te quitaron el sueño
-		Escaped = 0, -- cruzaste la línea roja
-		Deposit = 0, -- sueño en el frasco (brillito)
-		Buy = 0, -- compra / mejora
-		Sleep = 0, -- al acostarte (bostezo)
+		Steal = 562420699, -- al agarrar el sueño (Vine Run)
+		Wake = 1275861908, -- cuando despierta la pesadilla (Lion Roar)
+		Caught = 30588394, -- te quitaron el sueño (risa tétrica)
+		Escaped = 131573697, -- cruzaste la línea roja (campana)
+		Deposit = 135483737426662, -- sueño en el frasco (Coin Collect)
+		Buy = 135483737426662, -- compra / mejora (Coin Collect)
+		Sleep = 0, -- al acostarte (bostezo) — pendiente
 	},
 }
