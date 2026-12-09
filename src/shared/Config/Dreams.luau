@@ -1,0 +1,26 @@
+-- Sueños vivientes y rarezas.
+-- Producción final por segundo = BaseZps * Rarity.Multiplier * World.Multiplier
+-- Si existe ReplicatedStorage.Assets.Dreams.<Id> (un Model), se usa en lugar de la figura generada.
+return {
+	Rarities = {
+		{ Id = "Common", Weight = 70, Multiplier = 1, Color = Color3.fromRGB(200, 200, 210) },
+		{ Id = "Rare", Weight = 20, Multiplier = 3, Color = Color3.fromRGB(80, 170, 255) },
+		{ Id = "Epic", Weight = 7, Multiplier = 8, Color = Color3.fromRGB(180, 90, 255) },
+		{ Id = "Legendary", Weight = 2.5, Multiplier = 25, Color = Color3.fromRGB(255, 190, 40) },
+		{ Id = "Lucid", Weight = 0.5, Multiplier = 100, Color = Color3.fromRGB(255, 80, 200), Rainbow = true },
+	},
+
+	Dreams = {
+		ToothyCloud = { BaseZps = 1, Color = Color3.fromRGB(245, 245, 255), Size = 3 },
+		GummyBunny = { BaseZps = 1.5, Color = Color3.fromRGB(255, 120, 160), Size = 2.6 },
+		JellyMoon = { BaseZps = 2, Color = Color3.fromRGB(255, 240, 150), Size = 3.2 },
+
+		ButterFish = { BaseZps = 1, Color = Color3.fromRGB(120, 220, 255), Size = 2.8 },
+		SleepyComet = { BaseZps = 1.5, Color = Color3.fromRGB(255, 200, 120), Size = 2.6 },
+		CloudWhale = { BaseZps = 2, Color = Color3.fromRGB(170, 200, 255), Size = 3.6 },
+
+		GalaxyCat = { BaseZps = 1, Color = Color3.fromRGB(110, 70, 200), Size = 3 },
+		MusicBoxOwl = { BaseZps = 1.5, Color = Color3.fromRGB(200, 160, 110), Size = 2.8 },
+		LostBalloon = { BaseZps = 2, Color = Color3.fromRGB(255, 90, 90), Size = 3 },
+	},
+}

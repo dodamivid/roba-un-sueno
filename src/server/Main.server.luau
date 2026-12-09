@@ -1,0 +1,63 @@
+-- Punto de entrada del servidor.
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Remotes = require(Shared.Remotes)
+
+local Services = script.Parent:WaitForChild("Services")
+local MapBuilder = require(Services.MapBuilder)
+local DataService = require(Services.DataService)
+local PlotService = require(Services.PlotService)
+local BedService = require(Services.BedService)
+local StealService = require(Services.StealService)
+local EconomyService = require(Services.EconomyService)
+local MonetizationService = require(Services.MonetizationService)
+
+local requestRemote = Remotes.get("Request") :: RemoteFunction
+local notifyRemote = Remotes.get("Notify") :: RemoteEvent
+
+local function notify(player: Player, key: string, args: any?)
+	notifyRemote:FireClient(player, key, args)
+end
+
+local map = MapBuilder.build()
+
+PlotService.init(map, notify)
+BedService.init(map)
+StealService.init(map, notify)
+EconomyService.init(notify)
+MonetizationService.init(notify)
+DataService.init() -- al final, para que los demás ya escuchen DataService.Loaded
+
+-- Acciones que el cliente puede pedir
+local handlers = {
+	UpgradeBed = EconomyService.upgradeBed,
+	BuyJar = EconomyService.buyJar,
+	UnlockWorld = EconomyService.unlockWorld,
+	Purchase = MonetizationService.prompt,
+}
+
+local lastRequest: { [Player]: number } = {}
+local MIN_INTERVAL = 0.15
+
+requestRemote.OnServerInvoke = function(player: Player, action: any, arg: any)
+	local now = os.clock()
+	if lastRequest[player] and now - lastRequest[player] < MIN_INTERVAL then
+		return false
+	end
+	lastRequest[player] = now
+	local handler = type(action) == "string" and handlers[action]
+	if not handler or not DataService.get(player) then
+		return false
+	end
+	local ok, result = pcall(handler, player, arg)
+	if not ok then
+		warn("[Request]", action, result)
+		return false
+	end
+	return result == true
+end
+
+game:GetService("Players").PlayerRemoving:Connect(function(player)
+	lastRequest[player] = nil
+end)

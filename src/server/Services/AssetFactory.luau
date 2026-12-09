@@ -1,0 +1,186 @@
+-- Crea los modelos de sueños y pesadillas.
+-- Si pones un Model en ReplicatedStorage.Assets.Dreams.<Id> o .Nightmares.<Id>, se usa ese.
+-- Textos: cualquier instancia con el Attribute "LocKey" se traduce en el cliente.
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Dreams = require(Shared.Config.Dreams)
+local Nightmares = require(Shared.Config.Nightmares)
+local Formulas = require(Shared.Formulas)
+
+local AssetFactory = {}
+
+local function findOverride(category: string, id: string): Model?
+	local assets = ReplicatedStorage:FindFirstChild("Assets")
+	local folder = assets and assets:FindFirstChild(category)
+	local model = folder and folder:FindFirstChild(id)
+	if model and model:IsA("Model") then
+		local clone = model:Clone()
+		if not clone.PrimaryPart then
+			clone.PrimaryPart = clone:FindFirstChildWhichIsA("BasePart", true)
+		end
+		return clone
+	end
+	return nil
+end
+
+local function part(props): Part
+	local p = Instance.new("Part")
+	p.Anchored = true
+	p.CanCollide = false
+	p.CanQuery = false
+	p.CanTouch = false
+	p.TopSurface = Enum.SurfaceType.Smooth
+	p.BottomSurface = Enum.SurfaceType.Smooth
+	if props.Shape then
+		p.Shape = props.Shape
+	end
+	if props.Size then
+		p.Size = props.Size
+	end
+	for key, value in props do
+		if key ~= "Shape" and key ~= "Size" and key ~= "CFrame" then
+			(p :: any)[key] = value
+		end
+	end
+	if props.CFrame then
+		p.CFrame = props.CFrame
+	end
+	return p
+end
+
+local function weld(a: BasePart, b: BasePart)
+	local w = Instance.new("WeldConstraint")
+	w.Part0 = a
+	w.Part1 = b
+	w.Parent = a
+end
+
+function AssetFactory.label(adornee: BasePart, offsetY: number, lines: { { key: string, color: Color3, size: number? } })
+	local gui = Instance.new("BillboardGui")
+	gui.Name = "Label"
+	gui.Size = UDim2.fromOffset(220, 26 * #lines)
+	gui.StudsOffset = Vector3.new(0, offsetY, 0)
+	gui.AlwaysOnTop = true
+	gui.MaxDistance = 120
+	gui.LightInfluence = 0
+	local layout = Instance.new("UIListLayout")
+	layout.HorizontalAlignment = Enum.HorizontalAlignment.Center
+	layout.Parent = gui
+	for i, line in lines do
+		local text = Instance.new("TextLabel")
+		text.Name = "Line" .. i
+		text.LayoutOrder = i
+		text.BackgroundTransparency = 1
+		text.Size = UDim2.new(1, 0, 0, 26)
+		text.Font = Enum.Font.FredokaOne
+		text.TextScaled = true
+		text.TextColor3 = line.color
+		text.TextStrokeTransparency = 0.3
+		text.Text = line.key
+		text:SetAttribute("LocKey", line.key)
+		text.Parent = gui
+	end
+	gui.Adornee = adornee
+	gui.Parent = adornee
+	return gui
+end
+
+function AssetFactory.makeDream(dreamId: string, rarityId: string): Model
+	local def = Dreams.Dreams[dreamId]
+	local rarity = Formulas.getRarity(rarityId) or Dreams.Rarities[1]
+	local model = findOverride("Dreams", dreamId)
+
+	if not model then
+		model = Instance.new("Model")
+		local size = def and def.Size or 3
+		local body = part({
+			Name = "Body",
+			Shape = Enum.PartType.Ball,
+			Size = Vector3.one * size,
+			Color = def and def.Color or Color3.new(1, 1, 1),
+			Material = if rarity.Rainbow then Enum.Material.Neon else Enum.Material.SmoothPlastic,
+		})
+		body.Parent = model
+		model.PrimaryPart = body
+		for _, side in { -1, 1 } do
+			local eye = part({
+				Name = "Eye",
+				Shape = Enum.PartType.Ball,
+				Size = Vector3.one * size * 0.22,
+				Color = Color3.new(0.05, 0.05, 0.1),
+				CFrame = body.CFrame * CFrame.new(side * size * 0.2, size * 0.12, -size * 0.42),
+			})
+			eye.Parent = model
+			weld(body, eye)
+		end
+	end
+
+	local primary = model.PrimaryPart :: BasePart
+	local light = Instance.new("PointLight")
+	light.Color = rarity.Color
+	light.Range = 10
+	light.Brightness = 2
+	light.Parent = primary
+
+	AssetFactory.label(primary, 3, {
+		{ key = "dream." .. dreamId, color = Color3.new(1, 1, 1) },
+		{ key = "rarity." .. rarity.Id, color = rarity.Color },
+	})
+
+	model.Name = "Dream_" .. dreamId
+	model:SetAttribute("DreamId", dreamId)
+	model:SetAttribute("Rarity", rarity.Id)
+	if rarity.Rainbow then
+		model:SetAttribute("Rainbow", true) -- el cliente lo anima
+	end
+	return model
+end
+
+function AssetFactory.makeNightmare(nightmareId: string): Model
+	local def = Nightmares[nightmareId]
+	local model = findOverride("Nightmares", nightmareId)
+
+	if not model then
+		model = Instance.new("Model")
+		local size = def and def.Size or Vector3.new(8, 10, 8)
+		local body = part({
+			Name = "Body",
+			Size = size,
+			Color = def and def.Color or Color3.new(0.2, 0.2, 0.2),
+			Material = Enum.Material.Fabric,
+		})
+		body.Parent = model
+		model.PrimaryPart = body
+		for _, side in { -1, 1 } do
+			local eye = part({
+				Name = "Eye",
+				Size = Vector3.new(size.X * 0.18, size.Y * 0.1, 0.4),
+				Color = def and def.EyeColor or Color3.new(1, 0, 0),
+				Material = Enum.Material.Neon,
+				CFrame = body.CFrame * CFrame.new(side * size.X * 0.22, size.Y * 0.25, -size.Z / 2 - 0.1),
+			})
+			eye.Parent = model
+			weld(body, eye)
+		end
+	end
+
+	for _, d in model:GetDescendants() do
+		if d:IsA("BasePart") then
+			d.Anchored = true
+			d.CanCollide = false
+		end
+	end
+
+	local primary = model.PrimaryPart :: BasePart
+	local sizeY = primary.Size.Y
+	AssetFactory.label(primary, sizeY / 2 + 2, {
+		{ key = "nightmare." .. nightmareId, color = Color3.fromRGB(255, 90, 110) },
+	})
+
+	model.Name = "Nightmare_" .. nightmareId
+	model:SetAttribute("NightmareId", nightmareId)
+	return model
+end
+
+return AssetFactory
