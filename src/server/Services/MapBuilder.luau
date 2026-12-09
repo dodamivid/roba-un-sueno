@@ -11,6 +11,8 @@ local Products = require(Shared.Config.Products)
 local Format = require(Shared.Format)
 local Formulas = require(Shared.Formulas)
 
+local BiomeBuilder = require(script.Parent.BiomeBuilder)
+
 local MapBuilder = {}
 
 local Layout = GameConfig.Layout
@@ -236,14 +238,11 @@ local function buildWorld(parent: Instance, index: number, world, zStart: number
 		costText:SetAttribute("HideWhenUnlocked", world.Id)
 	end
 
-	-- Decoración aleatoria (pero estable) a los costados
-	local rng = Random.new(index * 1000 + 7)
-	local shapes = { Enum.PartType.Ball, Enum.PartType.Block, Enum.PartType.Cylinder }
+	-- Zonas que la decoración debe respetar: el nido y la vista hacia el panel
 	local NestCfg = GameConfig.Nest
 	local nestZ = Formulas.stageLayout().Stages[index].NestZ
 	local panelX = NestCfg.PanelOffset.X
 	local panelZ = nestZ + NestCfg.PanelOffset.Z
-	-- Nada de decoración sobre el nido ni entre el jugador (que llega por -Z) y el panel
 	local function blocked(x: number, z: number, s: number): boolean
 		local pad = s / 2
 		if Vector2.new(x, z - nestZ).Magnitude < NestCfg.NestClearRadius + pad then
@@ -254,37 +253,9 @@ local function buildWorld(parent: Instance, index: number, world, zStart: number
 		end
 		return false
 	end
-	for i = 1, world.Theme.PropCount do
-		local s = rng:NextNumber(3, 10)
-		local sideX, z
-		local placed = false
-		for _ = 1, 12 do
-			sideX = (if rng:NextInteger(0, 1) == 0 then -1 else 1) * rng:NextNumber(14, width / 2 - s / 2)
-			z = zStart + rng:NextNumber(6, world.Length - 6)
-			if not blocked(sideX, z, s) then
-				placed = true
-				break
-			end
-		end
-		if not placed then
-			continue
-		end
-		local floating = rng:NextNumber() < 0.35
-		local y = if floating then rng:NextNumber(8, 20) else s / 2
-		part(folder, {
-			Name = "Prop" .. i,
-			Shape = shapes[rng:NextInteger(1, #shapes)],
-			Size = Vector3.one * s,
-			CFrame = CFrame.new(origin + Vector3.new(sideX, y, z)) * CFrame.Angles(0, rng:NextNumber(0, math.pi), 0),
-			Color = world.Theme.Props[rng:NextInteger(1, #world.Theme.Props)],
-			Material = if rng:NextNumber() < 0.3 then Enum.Material.Neon else Enum.Material.SmoothPlastic,
-			CanCollide = not floating,
-		})
-	end
 
-	-- Nido de sueños
-	local nestPos = origin + Vector3.new(0, Layout.NestSize.Y / 2, Formulas.stageLayout().Stages[index].NestZ)
-	-- Base suave del color de la etapa (ya no neón amarillo)
+	-- Nido de sueños (la base lleva el prompt de robar; el bioma lo decora)
+	local nestPos = origin + Vector3.new(0, Layout.NestSize.Y / 2, nestZ)
 	local nest = part(folder, {
 		Name = "Nest",
 		Shape = Enum.PartType.Cylinder,
@@ -295,32 +266,23 @@ local function buildWorld(parent: Instance, index: number, world, zStart: number
 	})
 	nest:SetAttribute("WorldId", world.Id)
 
-	-- Anillo de "almohadas/nubes" alrededor, alternando colores del tema
-	local ringCount = NestCfg.RingBalls
-	for i = 1, ringCount do
-		local angle = (i / ringCount) * math.pi * 2
-		local size = NestCfg.RingBallSize * (0.85 + 0.3 * ((i * 37) % 10) / 10)
-		local offset = Vector3.new(math.cos(angle) * NestCfg.RingRadius, Layout.NestSize.Y / 2 + size * 0.3, math.sin(angle) * NestCfg.RingRadius)
-		part(folder, {
-			Name = "NestPillow" .. i,
-			Shape = Enum.PartType.Ball,
-			Size = Vector3.one * size,
-			CFrame = CFrame.new(nestPos + offset),
-			Color = world.Theme.Props[(i % #world.Theme.Props) + 1],
-			Material = Enum.Material.SmoothPlastic,
-			CanCollide = false,
-		})
-	end
-
-	-- Brillito suave en el centro
-	local glow = Instance.new("PointLight")
-	glow.Color = world.Theme.Props[1]
-	glow.Range = 18
-	glow.Brightness = 1.2
-	glow.Parent = nest
-	local sparkles = Instance.new("Sparkles")
-	sparkles.SparkleColor = world.Theme.Props[1]
-	sparkles.Parent = nest
+	-- Decoración del bioma según world.Theme.Style (ver BiomeBuilder)
+	BiomeBuilder.build({
+		Folder = folder,
+		World = world,
+		Index = index,
+		Origin = origin,
+		ZStart = zStart,
+		Length = world.Length,
+		Width = width,
+		Rng = Random.new(index * 1000 + 7),
+		Blocked = blocked,
+		Part = function(props)
+			return part(folder, props)
+		end,
+		Nest = nest,
+		NestPosition = nestPos,
+	})
 
 	return {
 		Config = world,

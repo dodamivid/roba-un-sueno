@@ -139,9 +139,99 @@ function AssetFactory.makeDream(dreamId: string, rarityId: string, hideRarity: b
 	return model
 end
 
+-- ===== Pesadillas con diseño propio =====
+-- Cada builder recibe la definición y regresa un Model cuyo PrimaryPart es una caja invisible
+-- del tamaño de config (así el alcance de atrapada no cambia con el diseño). Frente = -Z.
+
+local NIGHTMARE_BUILDERS = {}
+
+function NIGHTMARE_BUILDERS.StitchedTeddy(def)
+	local model = Instance.new("Model")
+	local size = def.Size
+	local hitbox = part({ Name = "Hitbox", Size = size, Transparency = 1 })
+	hitbox.Parent = model
+	model.PrimaryPart = hitbox
+	local base = hitbox.CFrame
+
+	local fur = def.Color
+	local light = Color3.fromRGB(215, 175, 135)
+	local dark = Color3.fromRGB(40, 25, 20)
+	local s = size.Y / 10 -- escala respecto al diseño original de 10 de alto
+
+	local function add(name: string, shape: Enum.PartType, partSize: Vector3, offset: Vector3, color: Color3, props)
+		local p = {
+			Name = name,
+			Shape = shape,
+			Size = partSize * s,
+			CFrame = base * CFrame.new(offset * s),
+			Color = color,
+			Material = Enum.Material.Fabric,
+		}
+		for k, v in props or {} do
+			p[k] = v
+		end
+		local piece = part(p)
+		piece.Parent = model
+		weld(hitbox, piece)
+		return piece
+	end
+	local BALL, BLOCK, CYL = Enum.PartType.Ball, Enum.PartType.Block, Enum.PartType.Cylinder
+
+	-- Cuerpo
+	for _, x in { -1.8, 1.8 } do
+		add("Leg", BALL, Vector3.one * 3.2, Vector3.new(x, -3.6, 0), fur)
+		add("Paw", BALL, Vector3.one * 1.6, Vector3.new(x, -4.3, -1.2), light)
+	end
+	add("Torso", BALL, Vector3.one * 6.5, Vector3.new(0, -1.2, 0), fur)
+	add("Belly", BALL, Vector3.one * 3.8, Vector3.new(0, -1.3, -1.9), light)
+	for _, x in { -3.4, 3.4 } do
+		add("Arm", BALL, Vector3.one * 3, Vector3.new(x, -0.4, -0.3), fur)
+	end
+
+	-- Cabeza
+	add("Head", BALL, Vector3.one * 5.6, Vector3.new(0, 3.1, 0), fur)
+	for _, x in { -2.1, 2.1 } do
+		add("Ear", BALL, Vector3.one * 2.2, Vector3.new(x, 5.4, 0.2), fur)
+		add("InnerEar", BALL, Vector3.one * 1.2, Vector3.new(x, 5.4, -0.5), light)
+	end
+	add("Snout", BALL, Vector3.one * 2.4, Vector3.new(0, 2.4, -2.3), light)
+	add("Nose", BALL, Vector3.one * 0.9, Vector3.new(0, 2.8, -3.4), dark, { Material = Enum.Material.SmoothPlastic })
+
+	-- Ojos: uno de botón cosido y otro brillante (el creepy)
+	add("ButtonEye", CYL, Vector3.new(0.35, 1.3, 1.3), Vector3.new(-1.1, 3.7, -2.45), dark, {
+		Material = Enum.Material.SmoothPlastic,
+		CFrame = base * CFrame.new(Vector3.new(-1.1, 3.7, -2.45) * s) * CFrame.Angles(0, math.rad(90), 0),
+	})
+	add("GlowEye", BALL, Vector3.one * 1.1, Vector3.new(1.1, 3.7, -2.35), def.EyeColor, { Material = Enum.Material.Neon })
+
+	-- Costuras
+	local stitches = {
+		{ Vector3.new(0.4, 4.6, -1.9), 35 },
+		{ Vector3.new(0.9, 4.4, -2.0), -35 },
+		{ Vector3.new(-0.6, -0.6, -3.15), 20 },
+		{ Vector3.new(-0.1, -1.1, -3.25), -20 },
+		{ Vector3.new(0.4, -1.6, -3.2), 20 },
+	}
+	for i, st in stitches do
+		add("Stitch" .. i, BLOCK, Vector3.new(0.18, 0.18, 1.2), st[1], dark, {
+			Material = Enum.Material.SmoothPlastic,
+			CFrame = base * CFrame.new(st[1] * s) * CFrame.Angles(0, math.rad(90), math.rad(st[2])),
+		})
+	end
+
+	-- Boca cosida
+	add("Mouth", BLOCK, Vector3.new(1.4, 0.15, 0.15), Vector3.new(0, 1.8, -2.9), dark, { Material = Enum.Material.SmoothPlastic })
+
+	return model
+end
+
 function AssetFactory.makeNightmare(nightmareId: string): Model
 	local def = Nightmares[nightmareId]
 	local model = findOverride("Nightmares", nightmareId)
+
+	if not model and def and NIGHTMARE_BUILDERS[nightmareId] then
+		model = NIGHTMARE_BUILDERS[nightmareId](def)
+	end
 
 	if not model then
 		model = Instance.new("Model")
