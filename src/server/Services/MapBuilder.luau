@@ -42,7 +42,8 @@ end
 
 local function sign(adornee: BasePart, offsetY: number, key: string, args, color: Color3, size: UDim2?)
 	local gui = Instance.new("BillboardGui")
-	gui.Size = size or UDim2.fromOffset(300, 50)
+	-- Tamaño en studs (escala) para que se haga chico con la distancia y no se enciman
+	gui.Size = size or UDim2.fromScale(22, 3.5)
 	gui.StudsOffset = Vector3.new(0, offsetY, 0)
 	gui.MaxDistance = 250
 	gui.LightInfluence = 0
@@ -227,7 +228,7 @@ local function buildWorld(parent: Instance, index: number, world, zStart: number
 			CanCollide = false,
 		})
 	end
-	sign(gate, 4, "ui.stageSign", { n = index, world = "world." .. world.Id }, Color3.new(1, 1, 1), UDim2.fromOffset(460, 60))
+	sign(gate, 4, "ui.stageSign", { n = index, world = "world." .. world.Id }, Color3.new(1, 1, 1), UDim2.fromScale(40, 5))
 	if requireUnlock and world.UnlockCost > 0 then
 		local costText = sign(gate, Layout.WallHeight / 2 - 1, "ui.cost", { cost = Format.number(world.UnlockCost) }, Color3.fromRGB(255, 230, 120))
 		costText.Name = "CostText"
@@ -388,7 +389,7 @@ function MapBuilder.build()
 			Material = Enum.Material.Neon,
 			CanCollide = false,
 		})
-		sign(line, 6, "ui.safeZone", nil, safe.Color, UDim2.fromOffset(300, 44))
+		sign(line, 6, "ui.safeZone", nil, safe.Color, UDim2.fromScale(26, 3.5))
 	end
 
 	return { Plots = plots, Worlds = worlds, Folder = map, SafeLineZ = safeLineZ }

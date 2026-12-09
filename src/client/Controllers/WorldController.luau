@@ -50,7 +50,12 @@ end
 
 local function updatePrompt(prompt: ProximityPrompt)
 	local owner = ownerOf(prompt)
-	prompt.Enabled = owner == player.UserId
+	local enabled = owner == player.UserId
+	-- Ya dormido no tiene caso mostrar "Dormir"
+	if prompt.Name == "SleepPrompt" and player:GetAttribute("Sleeping") then
+		enabled = false
+	end
+	prompt.Enabled = enabled
 end
 
 local function trackPrompt(instance: Instance)
@@ -64,6 +69,11 @@ local function trackPrompt(instance: Instance)
 	instance.AttributeChanged:Connect(function()
 		updatePrompt(instance)
 	end)
+	if instance.Name == "SleepPrompt" then
+		player:GetAttributeChangedSignal("Sleeping"):Connect(function()
+			updatePrompt(instance)
+		end)
+	end
 	if instance:GetAttribute("OwnerFromParent") and instance.Parent then
 		instance.Parent:GetAttributeChangedSignal("OwnerUserId"):Connect(function()
 			updatePrompt(instance)
