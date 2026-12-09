@@ -236,8 +236,10 @@ local function build()
 	}, {
 		UI.new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 8) }),
 	})
-	for order, id in { "upgrades", "worlds", "store" } do
-		local button = UI.button({ LayoutOrder = order, Size = UDim2.new(1 / 3, -6, 1, 0), Parent = tabs })
+	-- La pestaña Mundos sólo existe si las etapas se compran
+	local tabIds = if GameConfig.Progression.RequireUnlock then { "upgrades", "worlds", "store" } else { "upgrades", "store" }
+	for order, id in tabIds do
+		local button = UI.button({ LayoutOrder = order, Size = UDim2.new(1 / #tabIds, -6, 1, 0), Parent = tabs })
 		button.Activated:Connect(function()
 			currentTab = id
 			ShopController.render()

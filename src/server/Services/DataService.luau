@@ -124,6 +124,9 @@ function DataService.speedBonus(player: Player): number
 end
 
 function DataService.isUnlocked(player: Player, worldId: string): boolean
+	if not GameConfig.Progression.RequireUnlock then
+		return true
+	end
 	local data = DataService.get(player)
 	return data ~= nil and table.find(data.Unlocked, worldId) ~= nil
 end

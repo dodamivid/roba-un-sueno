@@ -2,7 +2,9 @@
 local HttpService = game:GetService("HttpService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Format = require(Shared.Format)
@@ -76,6 +78,19 @@ local function refresh()
 	refs.Extras.Visible = extras ~= ""
 	refs.ShopButton.Text = "🛒 " .. Loc.t("ui.shop")
 	refs.LangButton.Text = "🌐 " .. Loc.t("ui.langButton")
+	refs.WakeButton.Text = "☀️ " .. Loc.t("ui.wake")
+	refs.WakeButton.Visible = attr("Sleeping", false)
+end
+
+-- Despertar: botón, saltar o moverse
+local lastWake = 0
+local function requestWake()
+	if not attr("Sleeping", false) or os.clock() - lastWake < 0.5 then
+		return
+	end
+	lastWake = os.clock()
+	local request = Remotes.get("Request") :: RemoteFunction
+	task.spawn(request.InvokeServer, request, "Wake")
 end
 
 function HudController.toast(text: string, color: Color3?)
@@ -207,6 +222,18 @@ local function build()
 	})
 	refs.LangButton.Activated:Connect(Loc.toggle)
 
+	refs.WakeButton = UI.button({
+		AnchorPoint = Vector2.new(0.5, 1),
+		Position = UDim2.new(0.5, 0, 1, -40),
+		Size = UDim2.fromOffset(220, 60),
+		BackgroundColor3 = UI.Theme.Gold,
+		TextColor3 = Color3.fromRGB(40, 30, 10),
+		MaxTextSize = 28,
+		Visible = false,
+		Parent = gui,
+	})
+	refs.WakeButton.Activated:Connect(requestWake)
+
 	-- Avisos
 	refs.Toasts = UI.new("Frame", {
 		AnchorPoint = Vector2.new(0.5, 0),
@@ -228,6 +255,18 @@ function HudController.init()
 		while true do
 			task.wait(0.5)
 			refresh()
+		end
+	end)
+
+	UserInputService.JumpRequest:Connect(requestWake)
+	RunService.Heartbeat:Connect(function()
+		if not attr("Sleeping", false) then
+			return
+		end
+		local character = player.Character
+		local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+		if humanoid and humanoid.MoveDirection.Magnitude > 0.1 then
+			requestWake()
 		end
 	end)
 

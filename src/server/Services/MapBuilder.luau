@@ -202,19 +202,33 @@ local function buildWorld(parent: Instance, index: number, world, zStart: number
 		})
 	end
 
-	-- Puerta (bloquea si el mundo no está desbloqueado; el cliente la abre)
-	local gate = part(folder, {
-		Name = "Gate",
-		Size = Vector3.new(width, Layout.WallHeight, Layout.GateThickness),
-		CFrame = CFrame.new(origin + Vector3.new(0, Layout.WallHeight / 2, zStart)),
-		Color = Colors.Gate,
-		Material = Enum.Material.ForceField,
-		Transparency = 0.2,
-	})
-	gate:SetAttribute("WorldId", world.Id)
-	gate:AddTag("WorldGate")
-	sign(gate, Layout.WallHeight / 2 + 3, "world." .. world.Id, nil, Color3.new(1, 1, 1), UDim2.fromOffset(400, 60))
-	if world.UnlockCost > 0 then
+	local requireUnlock = GameConfig.Progression.RequireUnlock
+	local gate
+	if requireUnlock then
+		-- Puerta (bloquea si el mundo no está desbloqueado; el cliente la abre)
+		gate = part(folder, {
+			Name = "Gate",
+			Size = Vector3.new(width, Layout.WallHeight, Layout.GateThickness),
+			CFrame = CFrame.new(origin + Vector3.new(0, Layout.WallHeight / 2, zStart)),
+			Color = Colors.Gate,
+			Material = Enum.Material.ForceField,
+			Transparency = 0.2,
+		})
+		gate:SetAttribute("WorldId", world.Id)
+		gate:AddTag("WorldGate")
+	else
+		-- Arco decorativo con el nombre de la etapa (no bloquea)
+		gate = part(folder, {
+			Name = "StageArch",
+			Size = Vector3.new(width, 2, Layout.GateThickness),
+			CFrame = CFrame.new(origin + Vector3.new(0, Layout.WallHeight - 1, zStart)),
+			Color = world.Theme.Props[1],
+			Material = Enum.Material.Neon,
+			CanCollide = false,
+		})
+	end
+	sign(gate, 4, "ui.stageSign", { n = index, world = "world." .. world.Id }, Color3.new(1, 1, 1), UDim2.fromOffset(460, 60))
+	if requireUnlock and world.UnlockCost > 0 then
 		local costText = sign(gate, Layout.WallHeight / 2 - 1, "ui.cost", { cost = Format.number(world.UnlockCost) }, Color3.fromRGB(255, 230, 120))
 		costText.Name = "CostText"
 		costText:SetAttribute("HideWhenUnlocked", world.Id)
@@ -361,7 +375,23 @@ function MapBuilder.build()
 		Color = Colors.Wall,
 	})
 
-	return { Plots = plots, Worlds = worlds, Folder = map }
+	-- Línea roja: zona segura antes de la etapa 1
+	local safeLineZ = nil
+	local safe = GameConfig.SafeLine
+	if safe.Enabled then
+		safeLineZ = origin.Z + frontZ - safe.OffsetFromStage1
+		local line = part(map, {
+			Name = "SafeLine",
+			Size = Vector3.new(Layout.PathWidth, 0.2, safe.Width),
+			CFrame = CFrame.new(origin.X, origin.Y + 0.1, safeLineZ),
+			Color = safe.Color,
+			Material = Enum.Material.Neon,
+			CanCollide = false,
+		})
+		sign(line, 6, "ui.safeZone", nil, safe.Color, UDim2.fromOffset(300, 44))
+	end
+
+	return { Plots = plots, Worlds = worlds, Folder = map, SafeLineZ = safeLineZ }
 end
 
 return MapBuilder

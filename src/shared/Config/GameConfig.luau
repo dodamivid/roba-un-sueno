@@ -9,6 +9,20 @@ return {
 		StartingZzz = 0,
 	},
 
+	Progression = {
+		-- false = todas las etapas abiertas y seguidas (la velocidad es lo que te deja avanzar)
+		-- true  = hay que comprar cada etapa con Zzz (puertas + pestaña Mundos)
+		RequireUnlock = false,
+	},
+
+	-- Línea roja antes de la etapa 1: las pesadillas no la cruzan
+	SafeLine = {
+		Enabled = true,
+		OffsetFromStage1 = 4, -- studs antes de que empiece la etapa 1
+		Width = 3,
+		Color = Color3.fromRGB(255, 30, 60),
+	},
+
 	-- La cama es la "caminadora": dormir sube tu velocidad
 	Bed = {
 		TickSeconds = 1,
@@ -18,6 +32,7 @@ return {
 		UpgradeBaseCost = 25,
 		UpgradeCostGrowth = 1.55,
 		SleepRadius = 7, -- si te alejas más de esto de la cama, despiertas
+		LieOffset = Vector3.new(0, 1.6, 0.6), -- posición del jugador acostado respecto al colchón
 	},
 
 	-- Frascos donde flotan los sueños robados
@@ -68,10 +83,10 @@ return {
 
 	Lighting = {
 		ClockTime = 0,
-		Brightness = 2,
-		Ambient = Color3.fromRGB(70, 60, 120),
-		OutdoorAmbient = Color3.fromRGB(90, 80, 150),
-		FogColor = Color3.fromRGB(30, 20, 60),
-		FogEnd = 900,
+		Brightness = 3,
+		Ambient = Color3.fromRGB(130, 120, 180),
+		OutdoorAmbient = Color3.fromRGB(150, 140, 200),
+		FogColor = Color3.fromRGB(40, 30, 80),
+		FogEnd = 1200,
 	},
 }

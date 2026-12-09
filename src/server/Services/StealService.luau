@@ -18,6 +18,7 @@ local rng = Random.new()
 local chases: { [Player]: any } = {}
 local notify: (Player, string, any?) -> () = function() end
 local Formulas = require(Shared.Formulas)
+local safeLineZ: number? = nil
 
 local function setCarryingAttr(player: Player, carrying)
 	if carrying then
@@ -186,6 +187,13 @@ local function step(dt: number)
 			continue -- ya escapaste; sólo falta depositar
 		end
 
+		-- Cruzaste la línea roja: la pesadilla se rinde
+		if safeLineZ and root.Position.Z < safeLineZ then
+			removeNightmare(chase)
+			notify(player, "notify.escaped")
+			continue
+		end
+
 		local elapsed = now - chase.StartedAt
 		if elapsed > GameConfig.Chase.MaxChaseSeconds then
 			removeNightmare(chase)
@@ -202,7 +210,12 @@ local function step(dt: number)
 		end
 
 		local current = nightmare:GetPivot().Position
-		local target = Vector3.new(root.Position.X, chase.NightmareY, root.Position.Z)
+		local targetZ = root.Position.Z
+		if safeLineZ then
+			-- nunca pasa de la línea roja
+			targetZ = math.max(targetZ, safeLineZ + (nightmare.PrimaryPart :: BasePart).Size.Z / 2)
+		end
+		local target = Vector3.new(root.Position.X, chase.NightmareY, targetZ)
 		local offset = target - current
 		local distance = offset.Magnitude
 		local move = chase.World.NightmareSpeed * dt
@@ -234,6 +247,7 @@ end
 
 function StealService.init(map, notifyFn)
 	notify = notifyFn
+	safeLineZ = map.SafeLineZ
 	for _, worldInfo in map.Worlds do
 		local prompt = Instance.new("ProximityPrompt")
 		prompt.Name = "StealPrompt"

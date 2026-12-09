@@ -66,7 +66,7 @@ function EconomyService.buyJar(player: Player)
 end
 
 function EconomyService.unlockWorld(player: Player, worldId: any)
-	if type(worldId) ~= "string" then
+	if type(worldId) ~= "string" or not GameConfig.Progression.RequireUnlock then
 		return false
 	end
 	local world, index = Formulas.getWorld(worldId)

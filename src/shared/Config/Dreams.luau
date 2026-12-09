@@ -22,5 +22,17 @@ return {
 		GalaxyCat = { BaseZps = 1, Color = Color3.fromRGB(110, 70, 200), Size = 3 },
 		MusicBoxOwl = { BaseZps = 1.5, Color = Color3.fromRGB(200, 160, 110), Size = 2.8 },
 		LostBalloon = { BaseZps = 2, Color = Color3.fromRGB(255, 90, 90), Size = 3 },
+
+		PaperPlane = { BaseZps = 1, Color = Color3.fromRGB(250, 250, 250), Size = 2.6 },
+		PencilDragon = { BaseZps = 1.5, Color = Color3.fromRGB(255, 210, 60), Size = 3 },
+		GoldStar = { BaseZps = 2, Color = Color3.fromRGB(255, 230, 90), Size = 3 },
+
+		StarTurtle = { BaseZps = 1, Color = Color3.fromRGB(90, 200, 160), Size = 3.2 },
+		NebulaOctopus = { BaseZps = 1.5, Color = Color3.fromRGB(200, 100, 255), Size = 3 },
+		MoonSeal = { BaseZps = 2, Color = Color3.fromRGB(220, 230, 255), Size = 3.2 },
+
+		SleepyClock = { BaseZps = 1, Color = Color3.fromRGB(200, 160, 90), Size = 2.8 },
+		CuteGhost = { BaseZps = 1.5, Color = Color3.fromRGB(240, 240, 255), Size = 3 },
+		MagicLantern = { BaseZps = 2, Color = Color3.fromRGB(255, 180, 70), Size = 2.8 },
 	},
 }

@@ -35,6 +35,7 @@ local handlers = {
 	BuyJar = EconomyService.buyJar,
 	UnlockWorld = EconomyService.unlockWorld,
 	Purchase = MonetizationService.prompt,
+	Wake = BedService.wake,
 }
 
 local lastRequest: { [Player]: number } = {}
