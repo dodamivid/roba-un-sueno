@@ -39,6 +39,20 @@ return {
 		SpinSpeed = 0.8, -- giro del sueño en exhibición (rad/s)
 		SafeColor = Color3.fromRGB(110, 255, 150),
 		DangerColor = Color3.fromRGB(255, 90, 110),
+		-- Zona sin decoración alrededor del nido y del panel (para que nada los tape)
+		NestClearRadius = 22,
+		PanelClearRadius = 14,
+		-- Nido decorado tipo "nube de almohadas"
+		RingBalls = 14,
+		RingRadius = 7.5,
+		RingBallSize = 3.2,
+	},
+
+	-- Distancia máxima (studs) a la que se ven los títulos flotantes
+	Labels = {
+		Dream = 35, -- nombres de sueños (frascos y exhibición)
+		Nightmare = 55, -- nombre y "z Z z" de las pesadillas
+		Sign = 70, -- letreros de cuartos, etapas y zona segura
 	},
 
 	-- La cama es la "caminadora": dormir sube tu velocidad

@@ -7,6 +7,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Dreams = require(Shared.Config.Dreams)
 local Nightmares = require(Shared.Config.Nightmares)
 local Formulas = require(Shared.Formulas)
+local GameConfig = require(Shared.Config.GameConfig)
 
 local AssetFactory = {}
 
@@ -56,13 +57,13 @@ local function weld(a: BasePart, b: BasePart)
 	w.Parent = a
 end
 
-function AssetFactory.label(adornee: BasePart, offsetY: number, lines: { { key: string, color: Color3, size: number? } })
+function AssetFactory.label(adornee: BasePart, offsetY: number, lines: { { key: string, color: Color3, size: number? } }, maxDistance: number?)
 	local gui = Instance.new("BillboardGui")
 	gui.Name = "Label"
 	gui.Size = UDim2.fromOffset(220, 26 * #lines)
 	gui.StudsOffset = Vector3.new(0, offsetY, 0)
-	gui.AlwaysOnTop = true
-	gui.MaxDistance = 120
+	gui.AlwaysOnTop = false
+	gui.MaxDistance = maxDistance or GameConfig.Labels.Dream
 	gui.LightInfluence = 0
 	local layout = Instance.new("UIListLayout")
 	layout.HorizontalAlignment = Enum.HorizontalAlignment.Center
@@ -127,7 +128,7 @@ function AssetFactory.makeDream(dreamId: string, rarityId: string, hideRarity: b
 	if not hideRarity then
 		table.insert(lines, { key = "rarity." .. rarity.Id, color = rarity.Color })
 	end
-	AssetFactory.label(primary, 3, lines)
+	AssetFactory.label(primary, 3, lines, GameConfig.Labels.Dream)
 
 	model.Name = "Dream_" .. dreamId
 	model:SetAttribute("DreamId", dreamId)
@@ -177,7 +178,7 @@ function AssetFactory.makeNightmare(nightmareId: string): Model
 	local sizeY = primary.Size.Y
 	AssetFactory.label(primary, sizeY / 2 + 2, {
 		{ key = "nightmare." .. nightmareId, color = Color3.fromRGB(255, 90, 110) },
-	})
+	}, GameConfig.Labels.Nightmare)
 
 	model.Name = "Nightmare_" .. nightmareId
 	model:SetAttribute("NightmareId", nightmareId)

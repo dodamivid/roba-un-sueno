@@ -54,7 +54,7 @@ local function buildIdleNightmare(worldInfo)
 	gui.Size = UDim2.fromScale(6, 3)
 	gui.StudsOffset = Vector3.new(size.X / 2, size.Y / 2 + 4, 0)
 	gui.LightInfluence = 0
-	gui.MaxDistance = 200
+	gui.MaxDistance = GameConfig.Labels.Nightmare
 	local z = Instance.new("TextLabel")
 	z.BackgroundTransparency = 1
 	z.Size = UDim2.fromScale(1, 1)
