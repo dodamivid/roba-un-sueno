@@ -86,7 +86,7 @@ function AssetFactory.label(adornee: BasePart, offsetY: number, lines: { { key: 
 	return gui
 end
 
-function AssetFactory.makeDream(dreamId: string, rarityId: string): Model
+function AssetFactory.makeDream(dreamId: string, rarityId: string, hideRarity: boolean?): Model
 	local def = Dreams.Dreams[dreamId]
 	local rarity = Formulas.getRarity(rarityId) or Dreams.Rarities[1]
 	local model = findOverride("Dreams", dreamId)
@@ -123,10 +123,11 @@ function AssetFactory.makeDream(dreamId: string, rarityId: string): Model
 	light.Brightness = 2
 	light.Parent = primary
 
-	AssetFactory.label(primary, 3, {
-		{ key = "dream." .. dreamId, color = Color3.new(1, 1, 1) },
-		{ key = "rarity." .. rarity.Id, color = rarity.Color },
-	})
+	local lines = { { key = "dream." .. dreamId, color = Color3.new(1, 1, 1) } }
+	if not hideRarity then
+		table.insert(lines, { key = "rarity." .. rarity.Id, color = rarity.Color })
+	end
+	AssetFactory.label(primary, 3, lines)
 
 	model.Name = "Dream_" .. dreamId
 	model:SetAttribute("DreamId", dreamId)

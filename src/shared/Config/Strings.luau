@@ -38,6 +38,10 @@ return {
 		["ui.wake"] = "Wake up",
 		["ui.stageSign"] = "Stage {n}: {world}",
 		["ui.safeZone"] = "SAFE ZONE",
+		["panel.nightmareSpeed"] = "⚡ Nightmare speed: {speed}",
+		["panel.recommended"] = "🏃 Recommended speed: {speed}",
+		["panel.income"] = "💤 Income x{mult}",
+		["panel.dreams"] = "Dreams in this nest:",
 
 		["prompt.sleep"] = "Sleep",
 		["prompt.steal"] = "Steal dream",
@@ -146,6 +150,10 @@ return {
 		["ui.wake"] = "Despertar",
 		["ui.stageSign"] = "Etapa {n}: {world}",
 		["ui.safeZone"] = "ZONA SEGURA",
+		["panel.nightmareSpeed"] = "⚡ Velocidad de la pesadilla: {speed}",
+		["panel.recommended"] = "🏃 Velocidad recomendada: {speed}",
+		["panel.income"] = "💤 Ingreso x{mult}",
+		["panel.dreams"] = "Sueños en este nido:",
 
 		["prompt.sleep"] = "Dormir",
 		["prompt.steal"] = "Robar sueño",

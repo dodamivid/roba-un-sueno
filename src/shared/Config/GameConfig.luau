@@ -23,6 +23,24 @@ return {
 		Color = Color3.fromRGB(255, 30, 60),
 	},
 
+	-- Nido de cada etapa: pesadilla dormida, sueño en exhibición y panel informativo
+	Nest = {
+		RecommendedMargin = 1.08, -- +8% de colchón sobre la velocidad mínima teórica
+		ShowcaseSeconds = 3, -- cada cuánto cambia el sueño en exhibición
+		ShowcaseHeight = 6, -- altura del sueño sobre el nido
+		IdleGap = 3, -- separación entre el nido y la pesadilla dormida (detrás)
+		PanelSize = Vector3.new(16, 11, 0.3),
+		PanelOffset = Vector3.new(-20, 8, -16), -- respecto al centro del nido (X lado, Z hacia la entrada)
+		PanelColor = Color3.fromRGB(40, 30, 90),
+		PanelTransparency = 0.25,
+		PanelPixelsPerStud = 40,
+		BobHeight = 0.8, -- flotado de panel / pesadilla / sueño
+		BobSpeed = 1.6,
+		SpinSpeed = 0.8, -- giro del sueño en exhibición (rad/s)
+		SafeColor = Color3.fromRGB(110, 255, 150),
+		DangerColor = Color3.fromRGB(255, 90, 110),
+	},
+
 	-- La cama es la "caminadora": dormir sube tu velocidad
 	Bed = {
 		TickSeconds = 1,

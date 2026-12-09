@@ -22,7 +22,7 @@ local safeLineZ: number? = nil
 
 local function setCarryingAttr(player: Player, carrying)
 	if carrying then
-		player:SetAttribute("Carrying", HttpService:JSONEncode({ Dream = carrying.Dream, Rarity = carrying.Rarity }))
+		player:SetAttribute("Carrying", HttpService:JSONEncode({ Dream = carrying.Dream, Rarity = carrying.Rarity, World = carrying.World }))
 	else
 		player:SetAttribute("Carrying", "")
 	end
@@ -120,9 +120,12 @@ local function onSteal(player: Player, worldInfo)
 	end
 
 	local nightmare = AssetFactory.makeNightmare(world.NightmareId)
+	-- Arranca exactamente donde duerme la pesadilla del nido (el cliente oculta la dormida al ladrón)
 	local nmSize = (nightmare.PrimaryPart :: BasePart).Size
-	local startPos = worldInfo.NestPosition + Vector3.new(0, nmSize.Y / 2 + GameConfig.Chase.HoverHeight, 4)
-	nightmare:PivotTo(CFrame.new(startPos))
+	local startPivot = worldInfo.IdlePivot
+		or CFrame.new(worldInfo.NestPosition + Vector3.new(0, nmSize.Y / 2 + GameConfig.Chase.HoverHeight, 4))
+	local startPos = startPivot.Position
+	nightmare:PivotTo(startPivot)
 	nightmare.Parent = worldInfo.Folder
 
 	local carrying = { Dream = dreamId, Rarity = rarityId, World = world.Id }

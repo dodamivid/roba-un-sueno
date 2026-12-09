@@ -3,6 +3,7 @@ local Config = script.Parent.Config
 local GameConfig = require(Config.GameConfig)
 local Worlds = require(Config.Worlds)
 local Dreams = require(Config.Dreams)
+local Nightmares = require(Config.Nightmares)
 
 local Formulas = {}
 
@@ -54,6 +55,48 @@ function Formulas.dreamZps(dreamId: string, rarityId: string, worldId: string): 
 		return 0
 	end
 	return dream.BaseZps * rarity.Multiplier * world.Multiplier
+end
+
+-- Posiciones Z (relativas a Layout.Origin) de la línea roja, cada etapa y su nido.
+-- MapBuilder y la UI usan esto para que todo cuadre con la misma fuente.
+function Formulas.stageLayout()
+	local layout = GameConfig.Layout
+	local frontZ = layout.PlotSize.Z / 2 + layout.HallDepth
+	local result = {
+		FrontZ = frontZ,
+		SafeLineZ = frontZ - GameConfig.SafeLine.OffsetFromStage1,
+		Stages = {},
+	}
+	local z = frontZ
+	for i, world in Worlds do
+		result.Stages[i] = {
+			ZStart = z,
+			ZEnd = z + world.Length,
+			NestZ = z + world.Length - layout.NestOffsetFromEnd,
+		}
+		z += world.Length
+	end
+	return result
+end
+
+-- Velocidad (stat "Speed", no WalkSpeed) recomendada para escapar de una etapa hasta la línea roja.
+-- La pesadilla atrapa cuando NightmareSpeed*(t - WakeDelay) >= v*t - alcance;
+-- escapar requiere v > D*Vn / (D + Vn*WakeDelay - alcance).
+function Formulas.recommendedSpeed(worldIndex: number): number
+	local world = Worlds[worldIndex]
+	if not world then
+		return 0
+	end
+	local stage = Formulas.stageLayout()
+	local nightmare = Nightmares[world.NightmareId]
+	local halfWidth = if nightmare then nightmare.Size.X / 2 else 4
+	local reach = GameConfig.Chase.CatchRadius + halfWidth
+	local distance = stage.Stages[worldIndex].NestZ - stage.SafeLineZ
+	local vn = world.NightmareSpeed
+	local denominator = distance + vn * world.WakeDelay - reach
+	local minWalk = if denominator > 0 then distance * vn / denominator else vn
+	local needed = minWalk * GameConfig.Nest.RecommendedMargin - GameConfig.Player.BaseWalkSpeed
+	return math.max(0, math.ceil(needed))
 end
 
 function Formulas.rollRarity(rng: Random): string

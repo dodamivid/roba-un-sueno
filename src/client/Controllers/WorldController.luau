@@ -4,6 +4,10 @@ local HttpService = game:GetService("HttpService")
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local GameConfig = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("GameConfig"))
+local Nest = GameConfig.Nest
+
 local player = Players.LocalPlayer
 
 local WorldController = {}
@@ -92,7 +96,117 @@ local function trackRainbow(instance: Instance)
 	end
 end
 
+-- ===== Nido de Etapa =====
+
+-- Flotar (Bob) y girar (Spin): guardamos la pose original y la animamos localmente
+local animated: { [Instance]: { Base: CFrame, Phase: number, Spin: boolean } } = {}
+
+local function getPivot(instance: Instance): CFrame?
+	if instance:IsA("Model") then
+		return instance:GetPivot()
+	elseif instance:IsA("BasePart") then
+		return instance.CFrame
+	end
+	return nil
+end
+
+local function setPivot(instance: Instance, cf: CFrame)
+	if instance:IsA("Model") then
+		instance:PivotTo(cf)
+	elseif instance:IsA("BasePart") then
+		instance.CFrame = cf
+	end
+end
+
+local function trackAnimated(instance: Instance, spin: boolean)
+	local base = getPivot(instance)
+	if not base or animated[instance] then
+		return
+	end
+	animated[instance] = { Base = base, Phase = math.random() * math.pi * 2, Spin = spin }
+end
+
+local function untrack(instance: Instance)
+	animated[instance] = nil
+end
+
+-- Velocidad recomendada en verde (te alcanza) o rojo (aún no)
+local function updateSpeedChecks()
+	local speed = player:GetAttribute("Speed") or 0
+	for _, label in CollectionService:GetTagged("SpeedCheck") do
+		if label:IsA("TextLabel") then
+			local recommended = label:GetAttribute("RecommendedSpeed") or 0
+			label.TextColor3 = if speed >= recommended then Nest.SafeColor else Nest.DangerColor
+		end
+	end
+end
+
+-- Mientras llevas un sueño de una etapa, la pesadilla dormida de esa etapa se oculta (ya te persigue)
+local function updateIdleVisibility()
+	local carryingWorld = nil
+	local raw = player:GetAttribute("Carrying")
+	if type(raw) == "string" and raw ~= "" then
+		local ok, info = pcall(HttpService.JSONDecode, HttpService, raw)
+		if ok then
+			carryingWorld = info.World
+		end
+	end
+	for _, model in CollectionService:GetTagged("Bob") do
+		local worldId = model:GetAttribute("IdleWorldId")
+		if worldId then
+			local hidden = worldId == carryingWorld
+			for _, d in model:GetDescendants() do
+				if d:IsA("BasePart") then
+					d.LocalTransparencyModifier = if hidden then 1 else 0
+				elseif d:IsA("BillboardGui") then
+					d.Enabled = not hidden
+				end
+			end
+		end
+	end
+end
+
+local function initNest()
+	for _, tag in { "Bob", "Spin" } do
+		local spin = tag == "Spin"
+		for _, instance in CollectionService:GetTagged(tag) do
+			trackAnimated(instance, spin)
+		end
+		CollectionService:GetInstanceAddedSignal(tag):Connect(function(instance)
+			trackAnimated(instance, spin)
+			if instance:GetAttribute("IdleWorldId") then
+				updateIdleVisibility()
+			end
+		end)
+		CollectionService:GetInstanceRemovedSignal(tag):Connect(untrack)
+	end
+
+	CollectionService:GetInstanceAddedSignal("SpeedCheck"):Connect(updateSpeedChecks)
+	player:GetAttributeChangedSignal("Speed"):Connect(updateSpeedChecks)
+	updateSpeedChecks()
+
+	player:GetAttributeChangedSignal("Carrying"):Connect(updateIdleVisibility)
+	updateIdleVisibility()
+
+	RunService.RenderStepped:Connect(function()
+		local t = os.clock()
+		for instance, info in animated do
+			if not instance.Parent then
+				animated[instance] = nil
+				continue
+			end
+			local offset = math.sin(t * Nest.BobSpeed + info.Phase) * Nest.BobHeight
+			local cf = info.Base * CFrame.new(0, offset, 0)
+			if info.Spin then
+				cf = CFrame.new(cf.Position) * CFrame.Angles(0, t * Nest.SpinSpeed, 0)
+			end
+			setPivot(instance, cf)
+		end
+	end)
+end
+
 function WorldController.init()
+	initNest()
 	player:GetAttributeChangedSignal("Unlocked"):Connect(updateAllGates)
 	CollectionService:GetInstanceAddedSignal("WorldGate"):Connect(function()
 		updateAllGates()

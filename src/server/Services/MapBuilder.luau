@@ -9,6 +9,7 @@ local GameConfig = require(Shared.Config.GameConfig)
 local Worlds = require(Shared.Config.Worlds)
 local Products = require(Shared.Config.Products)
 local Format = require(Shared.Format)
+local Formulas = require(Shared.Formulas)
 
 local MapBuilder = {}
 
@@ -256,7 +257,7 @@ local function buildWorld(parent: Instance, index: number, world, zStart: number
 	end
 
 	-- Nido de sueños
-	local nestPos = origin + Vector3.new(0, Layout.NestSize.Y / 2, zStart + world.Length - Layout.NestOffsetFromEnd)
+	local nestPos = origin + Vector3.new(0, Layout.NestSize.Y / 2, Formulas.stageLayout().Stages[index].NestZ)
 	local nest = part(folder, {
 		Name = "Nest",
 		Shape = Enum.PartType.Cylinder,
@@ -364,10 +365,12 @@ function MapBuilder.build()
 	worldsFolder.Name = "Worlds"
 	worldsFolder.Parent = map
 	local worlds = {}
+	local stageLayout = Formulas.stageLayout()
 	local z = frontZ
 	for i, world in Worlds do
+		z = stageLayout.Stages[i].ZStart
 		worlds[i] = buildWorld(worldsFolder, i, world, z)
-		z += world.Length
+		z = stageLayout.Stages[i].ZEnd
 	end
 	part(map, {
 		Name = "EndWall",
@@ -380,7 +383,7 @@ function MapBuilder.build()
 	local safeLineZ = nil
 	local safe = GameConfig.SafeLine
 	if safe.Enabled then
-		safeLineZ = origin.Z + frontZ - safe.OffsetFromStage1
+		safeLineZ = origin.Z + stageLayout.SafeLineZ
 		local line = part(map, {
 			Name = "SafeLine",
 			Size = Vector3.new(Layout.PathWidth, 0.2, safe.Width),

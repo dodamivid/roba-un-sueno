@@ -8,6 +8,7 @@ local Services = script.Parent:WaitForChild("Services")
 local MapBuilder = require(Services.MapBuilder)
 local DataService = require(Services.DataService)
 local PlotService = require(Services.PlotService)
+local NestService = require(Services.NestService)
 local BedService = require(Services.BedService)
 local StealService = require(Services.StealService)
 local EconomyService = require(Services.EconomyService)
@@ -24,6 +25,7 @@ local map = MapBuilder.build()
 workspace:SetAttribute("SafeLineZ", map.SafeLineZ) -- el cliente lo usa para la música
 
 PlotService.init(map, notify)
+NestService.init(map) -- antes de StealService: define dónde duerme cada pesadilla
 BedService.init(map)
 StealService.init(map, notify)
 EconomyService.init(notify)
