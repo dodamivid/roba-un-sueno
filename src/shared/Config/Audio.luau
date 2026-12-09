@@ -7,9 +7,9 @@ return {
 	FadeSeconds = 1.2,
 
 	Music = {
-		Home = 0, -- en tu cuarto y pasillo (antes de la línea roja): tranquila, de cuna
-		Stage = 0, -- dentro de las etapas: misteriosa / soñadora
-		Chase = 0, -- cuando la pesadilla te persigue: tensa, rápida
+		Home = 9042217980, -- en tu cuarto y pasillo (antes de la línea roja): tranquila, de cuna
+		Stage = 9119392620, -- dentro de las etapas: misteriosa / soñadora
+		Chase = 1846863084, -- cuando la pesadilla te persigue: tensa, rápida
 	},
 
 	Sfx = {
