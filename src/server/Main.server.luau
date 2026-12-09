@@ -21,6 +21,7 @@ local function notify(player: Player, key: string, args: any?)
 end
 
 local map = MapBuilder.build()
+workspace:SetAttribute("SafeLineZ", map.SafeLineZ) -- el cliente lo usa para la música
 
 PlotService.init(map, notify)
 BedService.init(map)

@@ -13,6 +13,7 @@ local Remotes = require(Shared.Remotes)
 
 local UI = require(script.Parent.UI)
 local Loc = require(script.Parent.LocalizationController)
+local Music = require(script.Parent.MusicController)
 
 local player = Players.LocalPlayer
 
@@ -221,6 +222,19 @@ local function build()
 		Parent = gui,
 	})
 	refs.LangButton.Activated:Connect(Loc.toggle)
+
+	local muteButton = UI.button({
+		AnchorPoint = Vector2.new(0, 0.5),
+		Position = UDim2.new(0, 12, 0.45, 120),
+		Size = UDim2.fromOffset(60, 40),
+		BackgroundColor3 = UI.Theme.PanelLight,
+		Text = "🔊",
+		MaxTextSize = 22,
+		Parent = gui,
+	})
+	muteButton.Activated:Connect(function()
+		muteButton.Text = if Music.toggleMute() then "🔇" else "🔊"
+	end)
 
 	refs.WakeButton = UI.button({
 		AnchorPoint = Vector2.new(0.5, 1),
