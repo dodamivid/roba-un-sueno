@@ -100,8 +100,9 @@ local function buildPanel(worldInfo)
 	local world = worldInfo.Config
 	local index = worldInfo.Index
 	local pos = worldInfo.NestPosition + Nest.PanelOffset
-	-- De frente a la entrada de la etapa (el jugador llega por -Z)
-	local lookTarget = pos - Vector3.new(0, 0, 1)
+	-- De frente a la entrada (-Z), girado PanelYaw grados hacia el centro del camino
+	local towardCenter = if pos.X < worldInfo.NestPosition.X then -1 else 1
+	local facing = CFrame.lookAt(pos, pos - Vector3.new(0, 0, 1)) * CFrame.Angles(0, math.rad(Nest.PanelYaw or 0) * towardCenter, 0)
 
 	local panel = Instance.new("Part")
 	panel.Name = "InfoPanel"
@@ -110,7 +111,7 @@ local function buildPanel(worldInfo)
 	panel.CanQuery = false
 	panel.CanTouch = false
 	panel.Size = Nest.PanelSize
-	panel.CFrame = CFrame.lookAt(pos, lookTarget)
+	panel.CFrame = facing
 	panel.Color = Nest.PanelColor
 	panel.Material = Enum.Material.Glass
 	panel.Transparency = Nest.PanelTransparency

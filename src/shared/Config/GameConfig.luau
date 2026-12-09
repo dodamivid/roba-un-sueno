@@ -38,9 +38,9 @@ return {
 		ShowcaseHeight = 6, -- altura del sueño sobre el nido
 		IdleGap = 3, -- separación entre el nido y la pesadilla dormida (detrás)
 		PanelSize = Vector3.new(10, 7, 0.2),
-		-- Sobre el camino central (siempre libre de decoración), arriba del nido y un poco hacia la entrada.
-		-- Así el panel no necesita espacio reservado y no le quita lugar al bioma.
-		PanelOffset = Vector3.new(0, 15, -6),
+		-- A la derecha del jugador (que mira hacia +Z, su derecha es -X), a la altura de los ojos, junto al nido
+		PanelOffset = Vector3.new(-13, 5.5, -4),
+		PanelYaw = 25, -- grados que gira hacia el centro del camino para verse de frente al llegar
 		PanelColor = Color3.fromRGB(40, 30, 90),
 		PanelTransparency = 0.25,
 		PanelPixelsPerStud = 40,
@@ -51,7 +51,8 @@ return {
 		DangerColor = Color3.fromRGB(255, 90, 110),
 		-- Zona sin decoración alrededor del nido y del panel (para que nada los tape)
 		NestClearRadius = 12,
-		PanelClearRadius = 0, -- 0 = el panel no reserva espacio (va sobre el camino central)
+		PanelClearRadius = 6, -- ancho (a cada lado) del espacio sin decoración frente al panel; 0 = no reserva
+		PanelClearDepth = 22, -- qué tanto hacia la entrada se reserva ese espacio
 		-- Nido decorado tipo "nube de almohadas"
 		RingBalls = 14,
 		RingRadius = 7.5,

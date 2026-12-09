@@ -272,13 +272,12 @@ function Candy.Decorate(ctx)
 end
 
 function Candy.DecorateNest(ctx)
-	-- Plato de chocolate con gomitas alrededor y chispas
+	-- Plato de chocolate con betún y chispas (sin bolitas alrededor)
 	ctx.Nest.Color = CANDY.Choco
 	ctx.Nest.Material = Enum.Material.SmoothPlastic
 	cylinder(ctx, "NestFrosting", 0.3, Layout.NestSize.X * 0.8, ctx.NestPosition + Vector3.new(0, Layout.NestSize.Y / 2 + 0.1, 0), CANDY.Pink, {
 		CanCollide = false,
 	})
-	nestRing(ctx, BRIGHT, 1.1, Enum.Material.Glass, "NestGumdrop")
 	-- Chispas de colores sobre el betún
 	local rng = ctx.Rng
 	for i = 1, 18 do
