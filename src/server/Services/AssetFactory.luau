@@ -11,18 +11,66 @@ local GameConfig = require(Shared.Config.GameConfig)
 
 local AssetFactory = {}
 
-local function findOverride(category: string, id: string): Model?
+-- Modelo personalizado (p. ej. generado con /generate del Assistant de Studio):
+-- pon un Model o MeshPart en ReplicatedStorage.Assets.<Dreams|Nightmares>.<Id>.
+-- Se escala solo para caber en targetSize, se envuelve en una hitbox invisible de ese tamaño
+-- (así la persecución no cambia) y todo queda soldado. Attribute opcional en el asset:
+--   YawOffset (grados) si el modelo no mira hacia el frente (-Z).
+local function findOverride(category: string, id: string, targetSize: Vector3): Model?
 	local assets = ReplicatedStorage:FindFirstChild("Assets")
 	local folder = assets and assets:FindFirstChild(category)
-	local model = folder and folder:FindFirstChild(id)
-	if model and model:IsA("Model") then
-		local clone = model:Clone()
-		if not clone.PrimaryPart then
-			clone.PrimaryPart = clone:FindFirstChildWhichIsA("BasePart", true)
-		end
-		return clone
+	local source = folder and folder:FindFirstChild(id)
+	if not source or not (source:IsA("Model") or source:IsA("BasePart")) then
+		return nil
 	end
-	return nil
+
+	local model: Model
+	if source:IsA("BasePart") then
+		model = Instance.new("Model")
+		source:Clone().Parent = model
+	else
+		model = source:Clone()
+	end
+	model.WorldPivot = CFrame.new(model:GetBoundingBox().Position)
+
+	-- Girar si hace falta y escalar para caber en la caja objetivo
+	local yaw = source:GetAttribute("YawOffset")
+	if type(yaw) == "number" and yaw ~= 0 then
+		model:PivotTo(model:GetPivot() * CFrame.Angles(0, math.rad(yaw), 0))
+	end
+	local _, size = model:GetBoundingBox()
+	local factor = math.min(targetSize.X / size.X, targetSize.Y / size.Y, targetSize.Z / size.Z)
+	if factor > 0 and factor ~= math.huge then
+		model:ScaleTo(model:GetScale() * factor)
+	end
+
+	-- Hitbox invisible centrada en el modelo; se vuelve el PrimaryPart y luego todo se lleva al origen
+	local box = model:GetBoundingBox()
+	local hitbox = Instance.new("Part")
+	hitbox.Name = "Hitbox"
+	hitbox.Size = targetSize
+	hitbox.CFrame = CFrame.new(box.Position)
+	hitbox.Transparency = 1
+	hitbox.Anchored = true
+	hitbox.CanCollide = false
+	hitbox.CanQuery = false
+	hitbox.CanTouch = false
+	hitbox.Parent = model
+	for _, d in model:GetDescendants() do
+		if d:IsA("BasePart") and d ~= hitbox then
+			d.Anchored = true
+			d.CanCollide = false
+			d.CanQuery = false
+			d.CanTouch = false
+			local w = Instance.new("WeldConstraint")
+			w.Part0 = hitbox
+			w.Part1 = d
+			w.Parent = d
+		end
+	end
+	model.PrimaryPart = hitbox
+	model:PivotTo(CFrame.identity)
+	return model
 end
 
 local function part(props): Part
@@ -349,7 +397,7 @@ end
 function AssetFactory.makeDream(dreamId: string, rarityId: string, hideRarity: boolean?): Model
 	local def = Dreams.Dreams[dreamId]
 	local rarity = Formulas.getRarity(rarityId) or Dreams.Rarities[1]
-	local model = findOverride("Dreams", dreamId)
+	local model = findOverride("Dreams", dreamId, Vector3.one * (def and def.Size or 3))
 
 	if not model and def and DREAM_BUILDERS[dreamId] then
 		model = DREAM_BUILDERS[dreamId](def)
@@ -572,7 +620,7 @@ end
 
 function AssetFactory.makeNightmare(nightmareId: string): Model
 	local def = Nightmares[nightmareId]
-	local model = findOverride("Nightmares", nightmareId)
+	local model = findOverride("Nightmares", nightmareId, def and def.Size or Vector3.new(8, 10, 8))
 
 	if not model and def and NIGHTMARE_BUILDERS[nightmareId] then
 		model = NIGHTMARE_BUILDERS[nightmareId](def)
