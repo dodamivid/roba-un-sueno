@@ -13,12 +13,19 @@ local BedService = require(Services.BedService)
 local StealService = require(Services.StealService)
 local EconomyService = require(Services.EconomyService)
 local MonetizationService = require(Services.MonetizationService)
+local DebugService = require(Services.DebugService)
 
 local requestRemote = Remotes.get("Request") :: RemoteFunction
 local notifyRemote = Remotes.get("Notify") :: RemoteEvent
 
+local effectRemote = Remotes.get("Effect") :: RemoteEvent
+
 local function notify(player: Player, key: string, args: any?)
 	notifyRemote:FireClient(player, key, args)
+end
+
+local function effect(player: Player, name: string, data: any?)
+	effectRemote:FireClient(player, name, data)
 end
 
 local map = MapBuilder.build()
@@ -27,9 +34,10 @@ workspace:SetAttribute("SafeLineZ", map.SafeLineZ) -- el cliente lo usa para la 
 PlotService.init(map, notify)
 NestService.init(map) -- antes de StealService: define dónde duerme cada pesadilla
 BedService.init(map)
-StealService.init(map, notify)
+StealService.init(map, notify, effect)
 EconomyService.init(notify)
 MonetizationService.init(notify)
+DebugService.init()
 DataService.init() -- al final, para que los demás ya escuchen DataService.Loaded
 
 -- Acciones que el cliente puede pedir
@@ -39,6 +47,8 @@ local handlers = {
 	UnlockWorld = EconomyService.unlockWorld,
 	Purchase = MonetizationService.prompt,
 	Wake = BedService.wake,
+	DebugSetSpeed = DebugService.setSpeed,
+	DebugAddZzz = DebugService.addZzz,
 }
 
 local lastRequest: { [Player]: number } = {}

@@ -19,6 +19,7 @@ local chases: { [Player]: any } = {}
 local notify: (Player, string, any?) -> () = function() end
 local Formulas = require(Shared.Formulas)
 local safeLineZ: number? = nil
+local effect: (Player, string, any?) -> () = function() end
 
 local function setCarryingAttr(player: Player, carrying)
 	if carrying then
@@ -238,6 +239,9 @@ local function step(dt: number)
 				removeNightmare(chase)
 			else
 				notify(player, "notify.caught", { nightmare = "nightmare." .. chase.World.NightmareId })
+				-- ¡Golpe! te avienta en la dirección contraria a la pesadilla
+				local push = if flat.Magnitude > 0.01 then flat.Unit else Vector3.new(0, 0, -1)
+				effect(player, "Knockback", push)
 				endChase(player)
 			end
 		end
@@ -248,8 +252,9 @@ function StealService.isCarrying(player: Player): boolean
 	return chases[player] ~= nil
 end
 
-function StealService.init(map, notifyFn)
+function StealService.init(map, notifyFn, effectFn)
 	notify = notifyFn
+	effect = effectFn or effect
 	safeLineZ = map.SafeLineZ
 	for _, worldInfo in map.Worlds do
 		local prompt = Instance.new("ProximityPrompt")

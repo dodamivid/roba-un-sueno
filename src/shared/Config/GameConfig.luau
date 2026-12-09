@@ -9,6 +9,14 @@ return {
 		StartingZzz = 0,
 	},
 
+	-- Herramientas de prueba (panel 🛠). Sólo aparecen en Studio, para el creador del juego
+	-- o para los UserIds de la lista. Pon Enabled = false antes de lanzar si no las quieres.
+	Debug = {
+		Enabled = true,
+		AllowedUserIds = {}, -- ej. { 12345678 }
+		ZzzButtonAmount = 10000,
+	},
+
 	Progression = {
 		-- false = todas las etapas abiertas y seguidas (la velocidad es lo que te deja avanzar)
 		-- true  = hay que comprar cada etapa con Zzz (puertas + pestaña Mundos)
@@ -86,6 +94,10 @@ return {
 		ReturnSpeed = 45,
 		HoverHeight = 3,
 		MaxChaseSeconds = 90,
+		-- Cuando te atrapan: te avienta y caes
+		KnockbackForce = 70, -- empuje horizontal
+		KnockbackUp = 40, -- empuje hacia arriba
+		KnockbackSeconds = 1.6, -- tiempo tirado en el piso
 	},
 
 	Layout = {

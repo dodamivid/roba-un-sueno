@@ -1,0 +1,113 @@
+-- Panel 🛠 de pruebas (sólo si el servidor marca al jugador como dev). Textos sólo para ti, sin traducir.
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Formulas = require(Shared.Formulas)
+local Worlds = require(Shared.Config.Worlds)
+local Remotes = require(Shared.Remotes)
+
+local UI = require(script.Parent.UI)
+local HudController = require(script.Parent.HudController)
+
+local player = Players.LocalPlayer
+local request = Remotes.get("Request") :: RemoteFunction
+
+local DevController = {}
+
+local function call(action: string, arg: any?)
+	task.spawn(request.InvokeServer, request, action, arg)
+end
+
+local function build()
+	local gui = HudController.Gui :: ScreenGui
+
+	local toggle = UI.button({
+		AnchorPoint = Vector2.new(1, 1),
+		Position = UDim2.new(1, -12, 1, -12),
+		Size = UDim2.fromOffset(56, 44),
+		Text = "🛠",
+		BackgroundColor3 = Color3.fromRGB(60, 60, 70),
+		Parent = gui,
+	})
+
+	local panel = UI.new("Frame", {
+		AnchorPoint = Vector2.new(1, 1),
+		Position = UDim2.new(1, -12, 1, -64),
+		Size = UDim2.fromOffset(260, 330),
+		BackgroundColor3 = UI.Theme.Panel,
+		Visible = false,
+		Parent = gui,
+	}, {
+		UI.corner(12),
+		UI.stroke(Color3.fromRGB(255, 200, 80), 2),
+		UI.padding(10),
+		UI.new("UIListLayout", { Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder }),
+	})
+	toggle.Activated:Connect(function()
+		panel.Visible = not panel.Visible
+	end)
+
+	UI.label({ LayoutOrder = 1, Size = UDim2.new(1, 0, 0, 24), Text = "🛠 DEV", TextColor3 = UI.Theme.Gold, Parent = panel })
+
+	local row = UI.new("Frame", { LayoutOrder = 2, Size = UDim2.new(1, 0, 0, 40), BackgroundTransparency = 1, Parent = panel })
+	local box = UI.new("TextBox", {
+		Size = UDim2.new(0.55, -4, 1, 0),
+		BackgroundColor3 = UI.Theme.PanelLight,
+		TextColor3 = UI.Theme.Text,
+		PlaceholderText = "Velocidad",
+		Font = UI.Theme.Font,
+		TextScaled = true,
+		ClearTextOnFocus = false,
+		Text = "",
+		Parent = row,
+	}, { UI.corner(8) })
+	local set = UI.button({ Position = UDim2.fromScale(0.55, 0), Size = UDim2.new(0.45, 0, 1, 0), Text = "Fijar", Parent = row })
+	set.Activated:Connect(function()
+		local value = tonumber(box.Text)
+		if value then
+			call("DebugSetSpeed", value)
+		end
+	end)
+
+	-- Atajo: botón por etapa con su velocidad recomendada
+	for i, world in Worlds do
+		local rec = Formulas.recommendedSpeed(i)
+		local b = UI.button({
+			LayoutOrder = 2 + i,
+			Size = UDim2.new(1, 0, 0, 30),
+			Text = string.format("Etapa %d (%s) → %d", i, world.Id, rec),
+			BackgroundColor3 = UI.Theme.PanelLight,
+			MaxTextSize = 16,
+			Parent = panel,
+		})
+		b.Activated:Connect(function()
+			call("DebugSetSpeed", rec)
+		end)
+	end
+
+	local zzz = UI.button({ LayoutOrder = 50, Size = UDim2.new(1, 0, 0, 32), Text = "+Zzz", BackgroundColor3 = UI.Theme.Good, Parent = panel })
+	zzz.Activated:Connect(function()
+		call("DebugAddZzz")
+	end)
+	local reset = UI.button({ LayoutOrder = 51, Size = UDim2.new(1, 0, 0, 32), Text = "Velocidad a 0", BackgroundColor3 = Color3.fromRGB(200, 80, 90), Parent = panel })
+	reset.Activated:Connect(function()
+		call("DebugSetSpeed", 0)
+	end)
+end
+
+function DevController.init()
+	if player:GetAttribute("IsDev") then
+		build()
+	else
+		local conn
+		conn = player:GetAttributeChangedSignal("IsDev"):Connect(function()
+			if player:GetAttribute("IsDev") then
+				conn:Disconnect()
+				build()
+			end
+		end)
+	end
+end
+
+return DevController

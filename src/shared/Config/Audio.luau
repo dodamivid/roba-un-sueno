@@ -20,5 +20,6 @@ return {
 		Deposit = 135483737426662, -- sueño en el frasco (Coin Collect)
 		Buy = 135483737426662, -- compra / mejora (Coin Collect)
 		Sleep = 0, -- al acostarte (bostezo) — pendiente
+		Hit = 0, -- golpe cuando la pesadilla te avienta (busca "punch" en la Caja de herramientas)
 	},
 }

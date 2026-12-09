@@ -6,6 +6,7 @@ local FOLDER_NAME = "Remotes"
 local DEFINITIONS = {
 	Request = "RemoteFunction", -- cliente pide una acción (comprar, mejorar...)
 	Notify = "RemoteEvent", -- servidor manda un aviso {key, args}
+	Effect = "RemoteEvent", -- servidor pide un efecto local (ej. "Knockback", dirección)
 }
 
 local Remotes = {}
