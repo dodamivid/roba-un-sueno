@@ -238,6 +238,114 @@ function DREAM_BUILDERS.JellyMoon(def)
 	return kit.Model
 end
 
+-- ===== Sueños de la Etapa 2 (Islas Flotantes) =====
+
+-- Pez Mariposa: pececito con alas de mariposa de colores
+function DREAM_BUILDERS.ButterFish(def)
+	local kit = dreamKit(def)
+	local body = def.Color
+	kit.add("Body", BALL, Vector3.one * 1.9, Vector3.new(0, 0, -0.2), body)
+	kit.add("Rear", BALL, Vector3.one * 1.3, Vector3.new(0, 0, 0.75), body)
+	kit.add("Belly", BALL, Vector3.one * 1.3, Vector3.new(0, -0.35, -0.45), Color3.fromRGB(220, 250, 255))
+	-- Aleta de cola (dos placas en V)
+	for _, side in { -1, 1 } do
+		local pos = Vector3.new(0, side * 0.35, 1.55)
+		kit.add("TailFin", BLOCK, Vector3.new(0.1, 0.9, 0.8), pos, Color3.fromRGB(255, 160, 220), {
+			CFrame = CFrame.new(pos * kit.S) * CFrame.Angles(math.rad(side * 30), 0, 0),
+		})
+	end
+	-- Alas de mariposa (discos de canto hacia los lados)
+	local wingColors = { Color3.fromRGB(255, 120, 200), Color3.fromRGB(255, 190, 90), Color3.fromRGB(180, 120, 255) }
+	for _, side in { -1, 1 } do
+		kit.add("UpperWing", CYL, Vector3.new(0.08, 1.7, 1.7), Vector3.new(side * 0.95, 0.75, 0.1), wingColors[1], {
+			CFrame = CFrame.new(Vector3.new(side * 0.95, 0.75, 0.1) * kit.S) * CFrame.Angles(0, 0, math.rad(side * -35)),
+			Transparency = 0.1,
+		})
+		kit.add("WingSpot", CYL, Vector3.new(0.1, 0.6, 0.6), Vector3.new(side * 1.05, 0.95, 0.1), wingColors[2], {
+			CFrame = CFrame.new(Vector3.new(side * 1.05, 0.95, 0.1) * kit.S) * CFrame.Angles(0, 0, math.rad(side * -35)),
+			Material = Enum.Material.Neon,
+		})
+		kit.add("LowerWing", CYL, Vector3.new(0.08, 1.1, 1.1), Vector3.new(side * 0.85, -0.25, 0.45), wingColors[3], {
+			CFrame = CFrame.new(Vector3.new(side * 0.85, -0.25, 0.45) * kit.S) * CFrame.Angles(0, 0, math.rad(side * 25)),
+			Transparency = 0.1,
+		})
+	end
+	kit.eyes(0.25, -1.0, 0.38, 0.34)
+	kit.blush(-0.1, -1.0, 0.62)
+	kit.add("Mouth", BALL, Vector3.one * 0.22, Vector3.new(0, -0.2, -1.12), INK)
+	return kit.Model
+end
+
+-- Cometa Dormilón: bolita de luz calientita con cola brillante, medio dormida
+function DREAM_BUILDERS.SleepyComet(def)
+	local kit = dreamKit(def)
+	kit.add("Body", BALL, Vector3.one * 1.9, Vector3.new(0, 0, 0), def.Color)
+	-- Cola: bolitas que se achican, de naranja a blanco, cada vez más transparentes
+	local tail = {
+		{ 1.5, Color3.fromRGB(255, 170, 80), 0.1 },
+		{ 1.2, Color3.fromRGB(255, 210, 110), 0.25 },
+		{ 0.95, Color3.fromRGB(255, 235, 160), 0.4 },
+		{ 0.7, Color3.fromRGB(255, 250, 220), 0.55 },
+		{ 0.5, Color3.fromRGB(255, 255, 255), 0.7 },
+	}
+	for i, t in tail do
+		kit.add("Tail" .. i, BALL, Vector3.one * t[1], Vector3.new(math.sin(i * 0.6) * 0.25, 0.25 * i, 0.75 * i + 0.3), t[2], {
+			Material = Enum.Material.Neon,
+			Transparency = t[3],
+		})
+	end
+	-- Ojitos dormidos y bostezo
+	for _, side in { -1, 1 } do
+		local pos = Vector3.new(side * 0.35, 0.2, -0.9)
+		kit.add("SleepyEye", BLOCK, Vector3.new(0.36, 0.08, 0.08), pos, INK, {
+			CFrame = CFrame.new(pos * kit.S) * CFrame.Angles(0, 0, math.rad(side * -12)),
+		})
+	end
+	kit.blush(-0.05, -0.85, 0.6)
+	kit.add("Yawn", BALL, Vector3.one * 0.32, Vector3.new(0, -0.32, -0.88), INK)
+	-- Chispitas alrededor
+	for i, off in { Vector3.new(1.2, 0.6, -0.2), Vector3.new(-1.1, -0.4, 0.2), Vector3.new(0.9, -0.9, 0.4) } do
+		kit.add("Spark" .. i, BLOCK, Vector3.new(0.22, 0.22, 0.1), off, Color3.fromRGB(255, 240, 150), {
+			Material = Enum.Material.Neon,
+			CFrame = CFrame.new(off * kit.S) * CFrame.Angles(0, 0, math.rad(45)),
+		})
+	end
+	return kit.Model
+end
+
+-- Ballena Nube: ballenita esponjosa que echa un chorrito de nubes
+function DREAM_BUILDERS.CloudWhale(def)
+	local kit = dreamKit(def)
+	local body = def.Color
+	local belly = Color3.fromRGB(235, 245, 255)
+	kit.add("Body", BALL, Vector3.one * 2.4, Vector3.new(0, 0, -0.2), body)
+	kit.add("Rear", BALL, Vector3.one * 1.8, Vector3.new(0, 0.1, 1.15), body)
+	kit.add("TailBase", BALL, Vector3.one * 1.0, Vector3.new(0, 0.35, 2.05), body)
+	kit.add("Belly", BALL, Vector3.one * 1.9, Vector3.new(0, -0.45, -0.35), belly)
+	-- Aletas de cola y laterales
+	for _, side in { -1, 1 } do
+		local fluke = Vector3.new(side * 0.55, 0.55, 2.55)
+		kit.add("Fluke", BLOCK, Vector3.new(1.0, 0.15, 0.6), fluke, body, {
+			CFrame = CFrame.new(fluke * kit.S) * CFrame.Angles(0, math.rad(side * -25), math.rad(side * 15)),
+		})
+		local fin = Vector3.new(side * 1.2, -0.55, -0.1)
+		kit.add("Flipper", BLOCK, Vector3.new(0.9, 0.15, 0.5), fin, body, {
+			CFrame = CFrame.new(fin * kit.S) * CFrame.Angles(0, 0, math.rad(side * -30)),
+		})
+	end
+	kit.eyes(0.3, -1.25, 0.55, 0.32)
+	kit.blush(-0.1, -1.25, 0.85)
+	kit.add("Smile", BLOCK, Vector3.new(0.5, 0.07, 0.07), Vector3.new(0, -0.25, -1.32), INK)
+	-- Chorrito de nubes
+	for i = 1, 3 do
+		kit.add("Spout" .. i, BALL, Vector3.one * (0.25 + i * 0.05), Vector3.new(0, 1.2 + i * 0.3, -0.3), Color3.new(1, 1, 1))
+	end
+	for i, off in { Vector3.new(0, 2.4, -0.3), Vector3.new(-0.4, 2.2, -0.2), Vector3.new(0.4, 2.25, -0.4) } do
+		kit.add("SpoutCloud" .. i, BALL, Vector3.one * 0.6, off, Color3.new(1, 1, 1))
+	end
+	return kit.Model
+end
+
 function AssetFactory.makeDream(dreamId: string, rarityId: string, hideRarity: boolean?): Model
 	local def = Dreams.Dreams[dreamId]
 	local rarity = Formulas.getRarity(rarityId) or Dreams.Rarities[1]
@@ -381,6 +489,85 @@ function NIGHTMARE_BUILDERS.StitchedTeddy(def)
 	add("Mouth", BLOCK, Vector3.new(1.4, 0.15, 0.15), Vector3.new(0, 1.8, -2.9), dark, { Material = Enum.Material.SmoothPlastic })
 
 	return model
+end
+
+-- Kit genérico para pesadillas: hitbox invisible + piezas soldadas (diseño a escala "Height" de referencia)
+local function nightmareKit(def, designHeight: number)
+	local model = Instance.new("Model")
+	local hitbox = part({ Name = "Hitbox", Size = def.Size, Transparency = 1 })
+	hitbox.Parent = model
+	model.PrimaryPart = hitbox
+	local s = def.Size.Y / designHeight
+	local kit = { Model = model, S = s }
+	function kit.add(name: string, shape: Enum.PartType, size: Vector3, offset: Vector3, color: Color3, props, rotation: CFrame?)
+		local p = {
+			Name = name,
+			Shape = shape,
+			Size = size * s,
+			CFrame = CFrame.new(offset * s) * (rotation or CFrame.identity),
+			Color = color,
+			Material = Enum.Material.SmoothPlastic,
+		}
+		for k, v in props or {} do
+			p[k] = v
+		end
+		local piece = part(p)
+		piece.Parent = model
+		weld(hitbox, piece)
+		return piece
+	end
+	return kit
+end
+
+-- Cuervo de Tormenta: cuervo gordo con alas abiertas, ojos eléctricos y su nubecita con rayos
+function NIGHTMARE_BUILDERS.StormCrow(def)
+	local kit = nightmareKit(def, 7)
+	local add = kit.add
+	local BALL, BLOCK, CYL = Enum.PartType.Ball, Enum.PartType.Block, Enum.PartType.Cylinder
+	local feathers = def.Color
+	local sheen = Color3.fromRGB(70, 80, 120)
+	local beak = Color3.fromRGB(255, 200, 60)
+	local legs = Color3.fromRGB(240, 150, 50)
+
+	-- Cuerpo y cabeza
+	add("Body", BALL, Vector3.one * 5.4, Vector3.new(0, -0.6, 0.3), feathers)
+	add("Chest", BALL, Vector3.one * 3.6, Vector3.new(0, -0.8, -1.4), sheen)
+	add("Head", BALL, Vector3.one * 3.6, Vector3.new(0, 1.7, -1.9), feathers)
+	-- Pico (dos partes)
+	add("BeakTop", BLOCK, Vector3.new(1.1, 0.55, 1.8), Vector3.new(0, 1.55, -4.0), beak)
+	add("BeakBottom", BLOCK, Vector3.new(0.8, 0.35, 1.3), Vector3.new(0, 1.1, -3.75), Color3.fromRGB(230, 170, 40))
+	-- Ojos eléctricos y cejas enojadas
+	for _, side in { -1, 1 } do
+		add("Eye", BALL, Vector3.one * 0.85, Vector3.new(side * 0.85, 2.15, -3.45), def.EyeColor, { Material = Enum.Material.Neon })
+		add("Brow", BLOCK, Vector3.new(1.1, 0.22, 0.25), Vector3.new(side * 0.8, 2.75, -3.45), Color3.fromRGB(20, 20, 30), nil,
+			CFrame.Angles(0, 0, math.rad(side * 22)))
+	end
+	-- Alas abiertas con plumas en la punta
+	for _, side in { -1, 1 } do
+		add("Wing", BLOCK, Vector3.new(4.2, 0.45, 3.0), Vector3.new(side * 3.9, 0.4, 0.4), feathers, nil, CFrame.Angles(0, 0, math.rad(side * 18)))
+		for f = 1, 3 do
+			add("WingFeather", BLOCK, Vector3.new(1.6, 0.35, 0.8), Vector3.new(side * (5.6 + f * 0.25), 0.95 + f * 0.1, -0.6 + f * 0.75), sheen, nil,
+				CFrame.Angles(0, math.rad(side * -10 * f), math.rad(side * 24)))
+		end
+	end
+	-- Cola en abanico
+	for i = -1, 1 do
+		add("Tail", BLOCK, Vector3.new(0.9, 0.3, 2.4), Vector3.new(i * 0.8, -0.5, 3.5), feathers, nil, CFrame.Angles(math.rad(-20), math.rad(i * 18), 0))
+	end
+	-- Patas
+	for _, side in { -1, 1 } do
+		add("Leg", CYL, Vector3.new(1.4, 0.35, 0.35), Vector3.new(side * 0.9, -3.4, -0.2), legs, nil, CFrame.Angles(0, 0, math.rad(90)))
+		add("Foot", BLOCK, Vector3.new(0.9, 0.2, 1.0), Vector3.new(side * 0.9, -4.1, -0.5), legs)
+	end
+	-- Nubecita de tormenta sobre la cabeza con rayitos
+	local cloud = Color3.fromRGB(90, 95, 115)
+	for i, off in { Vector3.new(0, 4.6, -1.4), Vector3.new(-1.1, 4.4, -1.2), Vector3.new(1.1, 4.4, -1.3), Vector3.new(0.4, 5.1, -0.9) } do
+		add("StormCloud" .. i, BALL, Vector3.one * (if i == 1 then 1.8 else 1.4), off, cloud)
+	end
+	for i, bolt in { { Vector3.new(-0.5, 3.6, -1.5), 25 }, { Vector3.new(-0.2, 3.1, -1.5), -25 }, { Vector3.new(0.6, 3.7, -1.3), -25 } } do
+		add("Bolt" .. i, BLOCK, Vector3.new(0.18, 0.75, 0.18), bolt[1], Color3.fromRGB(255, 255, 120), { Material = Enum.Material.Neon }, CFrame.Angles(0, 0, math.rad(bolt[2])))
+	end
+	return kit.Model
 end
 
 function AssetFactory.makeNightmare(nightmareId: string): Model

@@ -188,7 +188,7 @@ local function buildWorld(parent: Instance, index: number, world, zStart: number
 	folder.Parent = parent
 
 	local zCenter = zStart + world.Length / 2
-	part(folder, {
+	local floor = part(folder, {
 		Name = "Floor",
 		Size = Vector3.new(width, 1, world.Length),
 		CFrame = CFrame.new(origin + Vector3.new(0, -0.5, zCenter)),
@@ -282,6 +282,7 @@ local function buildWorld(parent: Instance, index: number, world, zStart: number
 		end,
 		Nest = nest,
 		NestPosition = nestPos,
+		Floor = floor,
 	})
 
 	return {

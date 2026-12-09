@@ -30,6 +30,7 @@ return {
 		Multiplier = 3,
 		Dreams = { "ButterFish", "SleepyComet", "CloudWhale" },
 		Theme = {
+			Style = "Sky",
 			Floor = Color3.fromRGB(150, 220, 170),
 			Props = { Color3.fromRGB(255, 255, 255), Color3.fromRGB(120, 200, 255), Color3.fromRGB(180, 255, 200) },
 			PropCount = 40,

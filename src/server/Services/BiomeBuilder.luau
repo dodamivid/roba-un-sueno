@@ -296,11 +296,234 @@ function Candy.DecorateNest(ctx)
 	nestGlow(ctx, CANDY.Pink)
 end
 
+-- ===== Estilo Sky (Islas Flotantes) =====
+-- El piso real se vuelve invisible (sigue siendo sólido: nadie se cae) y encima van
+-- islas de pasto separadas por huecos, unidas por puentes de nube. Abajo, un mar de nubes.
+
+local Sky = {}
+
+local SKY = {
+	Grass = Color3.fromRGB(120, 210, 120),
+	GrassDark = Color3.fromRGB(90, 175, 95),
+	Dirt = Color3.fromRGB(130, 95, 65),
+	Rock = Color3.fromRGB(120, 120, 135),
+	Cloud = Color3.fromRGB(250, 250, 255),
+	CloudShade = Color3.fromRGB(215, 225, 245),
+	Leaf = Color3.fromRGB(90, 200, 120),
+	LeafLight = Color3.fromRGB(150, 235, 150),
+	Trunk = Color3.fromRGB(120, 80, 50),
+	Water = Color3.fromRGB(120, 200, 255),
+	Twig = Color3.fromRGB(110, 75, 45),
+	Feather = Color3.fromRGB(235, 235, 245),
+}
+
+local ISLAND_LENGTH = 26
+local ISLAND_GAP = 8
+local BRIDGE_WIDTH = 22
+
+-- Calcula los tramos de isla [z0, z1] (relativos al origen); la última llega al final de la etapa
+local function skyIslands(ctx)
+	local islands = {}
+	local z = ctx.ZStart
+	local zEnd = ctx.ZStart + ctx.Length
+	while z < zEnd do
+		local z1 = z + ISLAND_LENGTH
+		if zEnd - z1 < ISLAND_LENGTH then
+			z1 = zEnd -- la última isla se estira hasta el final (ahí está el nido)
+		end
+		table.insert(islands, { z, z1 })
+		z = z1 + ISLAND_GAP
+	end
+	return islands
+end
+
+local function onIsland(islands, z: number, margin: number): boolean
+	for _, isl in islands do
+		if z > isl[1] + margin and z < isl[2] - margin then
+			return true
+		end
+	end
+	return false
+end
+
+local function cloudPuff(ctx, center: Vector3, scale: number, count: number)
+	local rng = ctx.Rng
+	for _ = 1, count do
+		local s = rng:NextNumber(3, 6) * scale
+		ball(ctx, "Cloud", s, center + Vector3.new(rng:NextNumber(-3, 3) * scale, rng:NextNumber(-0.8, 0.8) * scale, rng:NextNumber(-2, 2) * scale),
+			if rng:NextNumber() < 0.7 then SKY.Cloud else SKY.CloudShade, { CanCollide = false })
+	end
+end
+
+local function skyTree(ctx, base: Vector3)
+	local rng = ctx.Rng
+	local h = rng:NextNumber(4, 7)
+	cylinder(ctx, "Trunk", h, 1, base + Vector3.new(0, h / 2, 0), SKY.Trunk, { CanCollide = true })
+	for i = 1, rng:NextInteger(2, 3) do
+		ball(ctx, "Leaves", rng:NextNumber(3.5, 5), base + Vector3.new(rng:NextNumber(-1, 1), h + i * 0.9, rng:NextNumber(-1, 1)),
+			if i % 2 == 0 then SKY.LeafLight else SKY.Leaf, { CanCollide = false })
+	end
+end
+
+local function skyRock(ctx, base: Vector3)
+	local s = ctx.Rng:NextNumber(2.5, 4.5)
+	ball(ctx, "Rock", s, base + Vector3.new(0, s * 0.3, 0), SKY.Rock, { Material = Enum.Material.Slate, CanCollide = true })
+end
+
+-- Cascada que cae hacia ARRIBA (agua que sube al cielo)
+local function skyWaterfall(ctx, base: Vector3)
+	local h = ctx.Rng:NextNumber(14, 22)
+	ctx.Part({
+		Name = "UpwardFall",
+		Size = Vector3.new(3, h, 1.2),
+		CFrame = CFrame.new(base + Vector3.new(0, h / 2, 0)),
+		Color = SKY.Water,
+		Material = Enum.Material.Glass,
+		Transparency = 0.35,
+		CanCollide = false,
+	})
+	cloudPuff(ctx, base + Vector3.new(0, h + 1, 0), 0.5, 3) -- espuma arriba
+	ball(ctx, "Pool", 4, base + Vector3.new(0, 0.2, 0), SKY.Water, { Material = Enum.Material.Glass, Transparency = 0.3, CanCollide = false })
+end
+
+local function miniIsland(ctx, center: Vector3)
+	local rng = ctx.Rng
+	local w = rng:NextNumber(5, 8)
+	ctx.Part({ Name = "MiniIsle", Size = Vector3.new(w, 1, w), CFrame = CFrame.new(center), Color = SKY.Grass, CanCollide = false })
+	ctx.Part({ Name = "MiniIsleDirt", Size = Vector3.new(w * 0.7, 2, w * 0.7), CFrame = CFrame.new(center - Vector3.new(0, 1.5, 0)), Color = SKY.Dirt, CanCollide = false })
+	ctx.Part({ Name = "MiniIsleRock", Size = Vector3.new(w * 0.35, 2, w * 0.35), CFrame = CFrame.new(center - Vector3.new(0, 3.5, 0)), Color = SKY.Rock, CanCollide = false })
+	if rng:NextNumber() < 0.6 then
+		local h = rng:NextNumber(2, 3.5)
+		cylinder(ctx, "MiniTrunk", h, 0.6, center + Vector3.new(0, 0.5 + h / 2, 0), SKY.Trunk, { CanCollide = false })
+		ball(ctx, "MiniLeaves", 2.6, center + Vector3.new(0, 0.5 + h + 0.8, 0), SKY.Leaf, { CanCollide = false })
+	end
+end
+
+function Sky.Decorate(ctx)
+	local o, rng, w = ctx.Origin, ctx.Rng, ctx.Width
+	if ctx.Floor then
+		ctx.Floor.Transparency = 1 -- sigue sólido: protege de caídas durante la persecución
+	end
+
+	local islands = skyIslands(ctx)
+	ctx.Islands = islands
+	for i, isl in islands do
+		local len = isl[2] - isl[1]
+		local zc = (isl[1] + isl[2]) / 2
+		ctx.Part({ Name = "IslandGrass" .. i, Size = Vector3.new(w - 4, 1, len), CFrame = CFrame.new(o + Vector3.new(0, -0.5, zc)), Color = SKY.Grass, Material = Enum.Material.Grass })
+		ctx.Part({ Name = "IslandEdge" .. i, Size = Vector3.new(w - 2, 0.6, len + 1), CFrame = CFrame.new(o + Vector3.new(0, -1.2, zc)), Color = SKY.GrassDark, CanCollide = false })
+		ctx.Part({ Name = "IslandDirt" .. i, Size = Vector3.new((w - 4) * 0.85, 3, len * 0.85), CFrame = CFrame.new(o + Vector3.new(0, -3, zc)), Color = SKY.Dirt, CanCollide = false })
+		ctx.Part({ Name = "IslandRock" .. i, Size = Vector3.new((w - 4) * 0.55, 3, len * 0.55), CFrame = CFrame.new(o + Vector3.new(0, -6, zc)), Color = SKY.Rock, Material = Enum.Material.Slate, CanCollide = false })
+		ctx.Part({ Name = "IslandTip" .. i, Size = Vector3.new((w - 4) * 0.25, 3, len * 0.25), CFrame = CFrame.new(o + Vector3.new(0, -9, zc)), Color = SKY.Rock, Material = Enum.Material.Slate, CanCollide = false })
+
+		-- Puente de nube hacia la siguiente isla
+		local nextIsl = islands[i + 1]
+		if nextIsl then
+			local gz0, gz1 = isl[2], nextIsl[1]
+			for x = -BRIDGE_WIDTH / 2, BRIDGE_WIDTH / 2, 3 do
+				for z = gz0 + 1, gz1 - 1, 3 do
+					ball(ctx, "Bridge", rng:NextNumber(3, 4), o + Vector3.new(x + rng:NextNumber(-0.5, 0.5), -0.9, z), if rng:NextNumber() < 0.7 then SKY.Cloud else SKY.CloudShade, {
+						CanCollide = false,
+					})
+				end
+			end
+		end
+	end
+
+	-- Mar de nubes muy abajo
+	ctx.Part({
+		Name = "CloudSea",
+		Size = Vector3.new(w * 4, 2, ctx.Length + 40),
+		CFrame = CFrame.new(o + Vector3.new(0, -32, ctx.ZStart + ctx.Length / 2)),
+		Color = SKY.CloudShade,
+		Material = Enum.Material.SmoothPlastic,
+		Transparency = 0.25,
+		CanCollide = false,
+	})
+
+	-- Decoración: en tierra sólo sobre islas; lo flotante donde sea
+	local kinds = {
+		{ Fn = skyTree, Size = 5, Weight = 4, Ground = true },
+		{ Fn = skyRock, Size = 4, Weight = 2, Ground = true },
+		{ Fn = skyWaterfall, Size = 4, Weight = 1, Ground = true },
+		{ Fn = miniIsland, Size = 7, Weight = 3, Height = { 12, 22 } },
+		{ Fn = function(c, base)
+			cloudPuff(c, base, 1, rng:NextInteger(3, 5))
+		end, Size = 8, Weight = 3, Height = { 16, 26 } },
+	}
+	local total = 0
+	for _, k in kinds do
+		total += k.Weight
+	end
+	for _ = 1, ctx.World.Theme.PropCount do
+		local roll = rng:NextNumber() * total
+		local chosen = kinds[1]
+		for _, k in kinds do
+			roll -= k.Weight
+			if roll <= 0 then
+				chosen = k
+				break
+			end
+		end
+		for _ = 1, 6 do
+			local x, z = findSpot(ctx, chosen.Size)
+			if x and (not chosen.Ground or onIsland(islands, z, chosen.Size / 2 + 1)) then
+				local y = if chosen.Height then rng:NextNumber(chosen.Height[1], chosen.Height[2]) else 0
+				chosen.Fn(ctx, o + Vector3.new(x, y, z))
+				break
+			end
+		end
+	end
+end
+
+function Sky.DecorateNest(ctx)
+	local rng = ctx.Rng
+	local top = ctx.NestPosition + Vector3.new(0, Layout.NestSize.Y / 2, 0)
+	ctx.Nest.Color = SKY.Twig
+	ctx.Nest.Material = Enum.Material.Wood
+
+	-- Anillo de ramitas entrelazadas
+	local count = 22
+	for i = 1, count do
+		local a = (i / count) * math.pi * 2
+		local r = NestCfg.RingRadius - 1 + rng:NextNumber(-0.4, 0.4)
+		ctx.Part({
+			Name = "Twig" .. i,
+			Size = Vector3.new(0.5, 0.5, rng:NextNumber(3.5, 5)),
+			CFrame = CFrame.new(top + Vector3.new(math.cos(a) * r, rng:NextNumber(0.2, 1.2), math.sin(a) * r))
+				* CFrame.Angles(0, -a, 0)
+				* CFrame.Angles(rng:NextNumber(-0.4, 0.4), 0, rng:NextNumber(-0.3, 0.3)),
+			Color = if i % 3 == 0 then SKY.Trunk else SKY.Twig,
+			Material = Enum.Material.Wood,
+			CanCollide = false,
+		})
+	end
+	-- Plumas saliendo del nido
+	for i = 1, 6 do
+		local a = (i / 6) * math.pi * 2 + 0.3
+		local r = NestCfg.RingRadius - 0.5
+		ctx.Part({
+			Name = "Feather" .. i,
+			Size = Vector3.new(0.15, 2.4, 0.9),
+			CFrame = CFrame.new(top + Vector3.new(math.cos(a) * r, 1.4, math.sin(a) * r)) * CFrame.Angles(0, -a, math.rad(25)),
+			Color = if i % 2 == 0 then SKY.Feather else Color3.fromRGB(150, 160, 190),
+			CanCollide = false,
+		})
+	end
+	-- Nubecitas alrededor
+	for i = 1, 4 do
+		local a = (i / 4) * math.pi * 2 + math.pi / 4
+		cloudPuff(ctx, top + Vector3.new(math.cos(a) * 10, 0.5, math.sin(a) * 10), 0.45, 3)
+	end
+	nestGlow(ctx, Color3.fromRGB(180, 220, 255))
+end
+
 -- ===== Registro =====
 
 local STYLES = {
 	Generic = Generic,
 	Candy = Candy,
+	Sky = Sky,
 }
 
 function BiomeBuilder.build(ctx)
