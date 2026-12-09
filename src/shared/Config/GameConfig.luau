@@ -37,8 +37,10 @@ return {
 		ShowcaseSeconds = 3, -- cada cuánto cambia el sueño en exhibición
 		ShowcaseHeight = 6, -- altura del sueño sobre el nido
 		IdleGap = 3, -- separación entre el nido y la pesadilla dormida (detrás)
-		PanelSize = Vector3.new(16, 11, 0.3),
-		PanelOffset = Vector3.new(-20, 8, -16), -- respecto al centro del nido (X lado, Z hacia la entrada)
+		PanelSize = Vector3.new(10, 7, 0.2),
+		-- Sobre el camino central (siempre libre de decoración), arriba del nido y un poco hacia la entrada.
+		-- Así el panel no necesita espacio reservado y no le quita lugar al bioma.
+		PanelOffset = Vector3.new(0, 15, -6),
 		PanelColor = Color3.fromRGB(40, 30, 90),
 		PanelTransparency = 0.25,
 		PanelPixelsPerStud = 40,
@@ -48,8 +50,8 @@ return {
 		SafeColor = Color3.fromRGB(110, 255, 150),
 		DangerColor = Color3.fromRGB(255, 90, 110),
 		-- Zona sin decoración alrededor del nido y del panel (para que nada los tape)
-		NestClearRadius = 22,
-		PanelClearRadius = 14,
+		NestClearRadius = 12,
+		PanelClearRadius = 0, -- 0 = el panel no reserva espacio (va sobre el camino central)
 		-- Nido decorado tipo "nube de almohadas"
 		RingBalls = 14,
 		RingRadius = 7.5,

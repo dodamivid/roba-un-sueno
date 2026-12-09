@@ -100,8 +100,8 @@ local function buildPanel(worldInfo)
 	local world = worldInfo.Config
 	local index = worldInfo.Index
 	local pos = worldInfo.NestPosition + Nest.PanelOffset
-	-- Mira hacia el centro del camino, del lado por donde llega el jugador
-	local lookTarget = Vector3.new(worldInfo.NestPosition.X, pos.Y, pos.Z - 30)
+	-- De frente a la entrada de la etapa (el jugador llega por -Z)
+	local lookTarget = pos - Vector3.new(0, 0, 1)
 
 	local panel = Instance.new("Part")
 	panel.Name = "InfoPanel"
@@ -151,9 +151,11 @@ local function buildPanel(worldInfo)
 	list.Padding = UDim.new(0.015, 0)
 	list.Parent = frame
 
+	-- Las alturas de texto están pensadas para un panel de 11 de alto; se escalan al tamaño real
 	local px = Nest.PanelPixelsPerStud
+	local scale = Nest.PanelSize.Y / 11
 	local function h(studs: number)
-		return math.floor(studs * px)
+		return math.floor(studs * scale * px)
 	end
 
 	textLabel(frame, 1, "ui.stageSign", { n = index, world = "world." .. world.Id }, Color3.fromRGB(200, 190, 255), h(0.9))

@@ -248,7 +248,7 @@ local function buildWorld(parent: Instance, index: number, world, zStart: number
 		if Vector2.new(x, z - nestZ).Magnitude < NestCfg.NestClearRadius + pad then
 			return true
 		end
-		if math.abs(x - panelX) < NestCfg.PanelClearRadius + pad and z > panelZ - 50 and z < panelZ + NestCfg.PanelClearRadius then
+		if NestCfg.PanelClearRadius > 0 and math.abs(x - panelX) < NestCfg.PanelClearRadius + pad and z > panelZ - 50 and z < panelZ + NestCfg.PanelClearRadius then
 			return true
 		end
 		return false
