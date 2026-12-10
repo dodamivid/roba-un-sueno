@@ -409,6 +409,91 @@ local function decorateLobby(map: Instance, totalWidth: number, hallZ: number, f
 	title.Parent.MaxDistance = 160
 end
 
+-- Mercado de Sueños: puestos con toldo antes de la línea roja; su prompt abre la tienda en una pestaña
+local function buildShopZone(map: Instance)
+	local cfg = GameConfig.ShopZone
+	if not cfg.Enabled then
+		return
+	end
+	local origin = Layout.Origin
+	local z = Formulas.stageLayout().SafeLineZ - cfg.DistanceBeforeSafeLine
+	local folder = Instance.new("Folder")
+	folder.Name = "ShopZone"
+	folder.Parent = map
+
+	for i, stall in cfg.Stalls do
+		local pos = origin + Vector3.new(stall.X, 0, z)
+		-- El frente (-Z local) mira hacia el camino central
+		local root = CFrame.lookAt(pos, Vector3.new(origin.X, pos.Y, pos.Z))
+		local function at(offset: Vector3)
+			return root * CFrame.new(offset)
+		end
+		local deep = stall.Color:Lerp(Color3.new(0, 0, 0), 0.3)
+
+		-- Mostrador
+		local counter = part(folder, { Name = "Counter" .. i, Size = Vector3.new(9, 3.2, 3), CFrame = at(Vector3.new(0, 1.6, 0)), Color = cfg.Wood, Material = Enum.Material.Wood })
+		part(folder, { Name = "CounterFront", Size = Vector3.new(9.2, 2.4, 0.3), CFrame = at(Vector3.new(0, 1.4, -1.6)), Color = stall.Color, Material = Enum.Material.SmoothPlastic, CanCollide = false })
+		part(folder, { Name = "CounterTop", Size = Vector3.new(9.6, 0.35, 3.4), CFrame = at(Vector3.new(0, 3.35, 0)), Color = deep, Material = Enum.Material.Wood, CanCollide = false })
+
+		-- Postes y toldo a rayas
+		for _, px in { -4.4, 4.4 } do
+			part(folder, { Name = "StallPole", Size = Vector3.new(0.5, 8, 0.5), CFrame = at(Vector3.new(px, 4, 1.2)), Color = cfg.Wood, Material = Enum.Material.Wood, CanCollide = false })
+		end
+		part(folder, { Name = "StallBack", Size = Vector3.new(9, 5, 0.4), CFrame = at(Vector3.new(0, 5.6, 1.4)), Color = deep, Material = Enum.Material.WoodPlanks, CanCollide = false })
+		local stripes = 8
+		for k = 0, stripes - 1 do
+			local x = -4.5 + (k + 0.5) * (9 / stripes)
+			part(folder, {
+				Name = "Awning",
+				Size = Vector3.new(9 / stripes + 0.02, 0.25, 4.6),
+				CFrame = at(Vector3.new(x, 8.1, -0.6)) * CFrame.Angles(math.rad(18), 0, 0),
+				Color = if k % 2 == 0 then stall.Color else cfg.AwningAlt,
+				CanCollide = false,
+			})
+			-- Orilla con ondas
+			part(folder, {
+				Name = "AwningScallop",
+				Shape = Enum.PartType.Ball,
+				Size = Vector3.one * (9 / stripes),
+				CFrame = at(Vector3.new(x, 7.3, -2.9)),
+				Color = if k % 2 == 0 then stall.Color else cfg.AwningAlt,
+				CanCollide = false,
+			})
+		end
+
+		-- Vitrina: frascos con sueñitos de colores sobre el mostrador
+		for k = -1, 1 do
+			local jarPos = Vector3.new(k * 2.6, 4.5, 0)
+			part(folder, { Name = "DisplayJar", Shape = Enum.PartType.Cylinder, Size = Vector3.new(2, 1.5, 1.5), CFrame = at(jarPos) * CFrame.Angles(0, 0, math.rad(90)), Color = GameConfig.Colors.Jar, Material = Enum.Material.Glass, Transparency = 0.5, CanCollide = false })
+			part(folder, { Name = "DisplayDream", Shape = Enum.PartType.Ball, Size = Vector3.one * 0.9, CFrame = at(jarPos), Color = GameConfig.Lobby.RoomColors[(i + k) % #GameConfig.Lobby.RoomColors + 1], Material = Enum.Material.Neon, CanCollide = false })
+		end
+
+		-- Farolito cálido
+		local lamp = part(folder, { Name = "StallLamp", Shape = Enum.PartType.Ball, Size = Vector3.one * 1.2, CFrame = at(Vector3.new(0, 7.2, -0.4)), Color = cfg.LampColor, Material = Enum.Material.Neon, CanCollide = false })
+		local light = Instance.new("PointLight")
+		light.Color = cfg.LampColor
+		light.Range = 16
+		light.Brightness = 1.5
+		light.Parent = lamp
+
+		-- Letrero
+		local signAnchor = part(folder, { Name = "StallSign", Size = Vector3.one, Transparency = 1, CanCollide = false, CFrame = at(Vector3.new(0, 10.5, 0)) })
+		sign(signAnchor, 0, stall.SignKey, nil, Color3.new(1, 1, 1), UDim2.fromScale(14, 2.6))
+
+		-- Prompt que abre la tienda (el cliente lee OpenShopTab)
+		local prompt = Instance.new("ProximityPrompt")
+		prompt.Name = "ShopPrompt"
+		prompt.ActionText = "Open shop"
+		prompt.ObjectText = stall.SignKey
+		prompt.MaxActivationDistance = 10
+		prompt.RequiresLineOfSight = false
+		prompt:SetAttribute("LocKey", "prompt.openShop")
+		prompt:SetAttribute("LocKeyObject", stall.SignKey)
+		prompt:SetAttribute("OpenShopTab", stall.Tab)
+		prompt.Parent = counter
+	end
+end
+
 function MapBuilder.build()
 	applyLighting()
 
@@ -490,6 +575,7 @@ function MapBuilder.build()
 	spawn.Parent = map
 
 	decorateLobby(map, totalWidth, hallZ, frontZ)
+	buildShopZone(map)
 
 	-- Mundos
 	local worldsFolder = Instance.new("Folder")

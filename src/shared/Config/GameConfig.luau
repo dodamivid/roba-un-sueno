@@ -151,6 +151,20 @@ return {
 		Stars = 40, -- estrellitas brillando en el piso del pasillo
 	},
 
+	-- Mercado de Sueños: puestos de tienda en el lobby, antes de la línea roja (zona segura)
+	ShopZone = {
+		Enabled = true,
+		DistanceBeforeSafeLine = 12, -- qué tan antes de la línea roja quedan los puestos
+		Stalls = {
+			-- X: posición lateral (el camino central queda libre). Tab: pestaña de la tienda que abre.
+			{ X = -24, Tab = "upgrades", SignKey = "shop.stallUpgrades", Color = Color3.fromRGB(120, 200, 255), Icon = "🛏️" },
+			{ X = 24, Tab = "store", SignKey = "shop.stallStore", Color = Color3.fromRGB(255, 140, 190), Icon = "⭐" },
+		},
+		AwningAlt = Color3.fromRGB(255, 255, 255), -- franjas del toldo
+		Wood = Color3.fromRGB(150, 100, 65),
+		LampColor = Color3.fromRGB(255, 200, 130),
+	},
+
 	Lighting = {
 		ClockTime = 0,
 		Brightness = 3,

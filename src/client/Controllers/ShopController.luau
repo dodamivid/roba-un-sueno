@@ -196,6 +196,18 @@ function ShopController.render()
 	frame.Title.Text = "🛒 " .. Loc.t("ui.shop")
 end
 
+-- Abre la tienda directo en una pestaña (la usan los puestos del Mercado de Sueños)
+function ShopController.open(tab: string?)
+	if not frame then
+		return
+	end
+	if tab and tabButtons[tab] then
+		currentTab = tab
+	end
+	frame.Visible = true
+	ShopController.render()
+end
+
 function ShopController.toggle()
 	if not frame then
 		return
@@ -216,6 +228,18 @@ local function build()
 		Parent = gui,
 	}, { UI.corner(16), UI.stroke(UI.Theme.Accent, 3) })
 	local f = frame :: Frame
+
+	-- Se ajusta al tamaño de pantalla (PC y celular)
+	local scale = UI.new("UIScale", { Parent = f })
+	local function rescale()
+		local camera = workspace.CurrentCamera
+		if camera then
+			local vp = camera.ViewportSize
+			scale.Scale = math.clamp(math.min(vp.X / 620, vp.Y / 520), 0.5, 1.4)
+		end
+	end
+	rescale()
+	workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(rescale)
 
 	UI.label({ Name = "Title", Position = UDim2.fromOffset(16, 8), Size = UDim2.new(1, -80, 0, 40), TextXAlignment = Enum.TextXAlignment.Left, MaxTextSize = 32, Parent = f })
 	local close = UI.button({
@@ -272,6 +296,14 @@ function ShopController.init()
 		end
 	end)
 	Loc.Changed:Connect(ShopController.render)
+
+	-- Puestos del Mercado de Sueños: su prompt trae el Attribute OpenShopTab
+	game:GetService("ProximityPromptService").PromptTriggered:Connect(function(prompt)
+		local tab = prompt:GetAttribute("OpenShopTab")
+		if type(tab) == "string" then
+			ShopController.open(tab)
+		end
+	end)
 end
 
 return ShopController
