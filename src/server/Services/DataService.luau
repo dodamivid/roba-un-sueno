@@ -11,6 +11,7 @@ local Worlds = require(Shared.Config.Worlds)
 local Formulas = require(Shared.Formulas)
 
 local DataService = {}
+DataService.SleepMultHook = nil :: ((Player, any) -> number)?
 
 local MAX_RECEIPTS = 100
 local RETRIES = 3
@@ -26,6 +27,10 @@ local function defaultData()
 		Speed = 0,
 		Rebirths = 0,
 		BedLevel = 0,
+		Owned = { Pillow = {}, Trail = {} }, -- id -> true (lo comprado con Zzz)
+		Equipped = {}, -- { Pillow = id?, Trail = id? }
+		Streak = 0, -- días seguidos jugando
+		LastDay = 0, -- último día (UTC) que entró
 		JarSlots = GameConfig.Jars.StartingSlots,
 		Unlocked = { Worlds[1].Id },
 		Jars = {}, -- { {Dream=, Rarity=, World=} }
@@ -152,6 +157,13 @@ function DataService.sync(player: Player)
 	player:SetAttribute("BoostEnds", session.BoostEnds)
 	player:SetAttribute("SleepMultiplier", DataService.passValue(player, "SleepMultiplier", 1))
 	player:SetAttribute("Passes", HttpService:JSONEncode(session.Passes))
+	player:SetAttribute("Owned", HttpService:JSONEncode(data.Owned))
+	player:SetAttribute("Equipped", HttpService:JSONEncode(data.Equipped))
+	player:SetAttribute("Streak", data.Streak)
+	if DataService.SleepMultHook then
+		-- BonusService calcula el multiplicador total de dormir (sin el sueño profundo)
+		player:SetAttribute("SleepMult", DataService.SleepMultHook(player, data))
+	end
 
 	local leaderstats = player:FindFirstChild("leaderstats")
 	if leaderstats then
@@ -287,6 +299,8 @@ local function onPlayerAdded(player: Player)
 	end
 
 	data = reconcile(data or defaultData(), defaultData())
+	data.Owned.Pillow = data.Owned.Pillow or {}
+	data.Owned.Trail = data.Owned.Trail or {}
 
 	sessions[player] = {
 		Data = data,

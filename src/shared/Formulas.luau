@@ -12,6 +12,15 @@ function Formulas.bedGain(level: number, multiplier: number?): number
 	return bed.BaseGainPerTick * (1 + level * bed.GainPerLevel) * (multiplier or 1)
 end
 
+-- Sueño profundo: multiplicador según los segundos que llevas dormido
+function Formulas.deepSleepMultiplier(seconds: number, hasMask: boolean): number
+	local d = GameConfig.DeepSleep
+	local max = if hasMask then d.MaskMaxMult else d.MaxMult
+	local ramp = if hasMask then d.MaskRampSeconds else d.RampSeconds
+	local t = math.clamp(seconds / math.max(ramp, 0.01), 0, 1)
+	return 1 + (max - 1) * t
+end
+
 -- Velocidad necesaria para el siguiente renacer
 function Formulas.rebirthCost(rebirths: number): number
 	local r = GameConfig.Rebirth

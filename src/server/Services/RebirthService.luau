@@ -12,6 +12,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local GameConfig = require(Shared.Config.GameConfig)
 local Formulas = require(Shared.Formulas)
 local Format = require(Shared.Format)
+local Cosmetics = require(Shared.Config.Cosmetics)
 
 local DataService = require(script.Parent.DataService)
 local StealService = require(script.Parent.StealService)
@@ -80,7 +81,7 @@ local function label(parent: Instance, y: number, h: number, color: Color3, locK
 	return l
 end
 
-local function refreshOverhead(player: Player)
+function RebirthService.refreshOverhead(player: Player)
 	local character = player.Character
 	local head = character and character:FindFirstChild("Head")
 	if not head then
@@ -102,8 +103,26 @@ local function refreshOverhead(player: Player)
 	local root = character:FindFirstChild("HumanoidRootPart")
 	local trail = root and root:FindFirstChild("SpeedTrail") :: Trail?
 	if trail then
-		trail.Color = ColorSequence.new(title.Color, Color3.new(1, 1, 1))
-		trail.Enabled = speed >= GameConfig.Rebirth.TrailMinSpeed or rebirths > 0
+		-- Estela equipada (tienda) o, si no traes, la del color de tu título
+		local data = DataService.get(player)
+		local equippedId = data and data.Equipped and data.Equipped.Trail
+		local equipped = equippedId and Cosmetics.Trail[equippedId]
+		if equipped then
+			local colors = equipped.Colors
+			local keys = {}
+			for i, c in colors do
+				table.insert(keys, ColorSequenceKeypoint.new(if #colors == 1 then 0 else (i - 1) / (#colors - 1), c))
+			end
+			if #keys == 1 then
+				table.insert(keys, ColorSequenceKeypoint.new(1, colors[1]))
+			end
+			trail.Color = ColorSequence.new(keys)
+			trail.LightEmission = 1
+		else
+			trail.Color = ColorSequence.new(title.Color, Color3.new(1, 1, 1))
+			trail.LightEmission = 0.6
+		end
+		trail.Enabled = equipped ~= nil or speed >= GameConfig.Rebirth.TrailMinSpeed or rebirths > 0
 		trail.Lifetime = math.clamp(0.15 + speed / 400, 0.15, 0.5)
 	end
 end
@@ -158,7 +177,7 @@ local function setupCharacter(player: Player, character: Model)
 	trail.Enabled = false
 	trail.Parent = root
 
-	refreshOverhead(player)
+	RebirthService.refreshOverhead(player)
 end
 
 local function onPlayerAdded(player: Player)
@@ -171,13 +190,13 @@ local function onPlayerAdded(player: Player)
 	local last = 0
 	player.AttributeChanged:Connect(function(name)
 		if name == "Rebirths" then
-			refreshOverhead(player)
+			RebirthService.refreshOverhead(player)
 		elseif name == "Speed" then
 			-- la velocidad cambia cada segundo al dormir: refresco ligero
 			local now = os.clock()
 			if now - last > 0.5 then
 				last = now
-				refreshOverhead(player)
+				RebirthService.refreshOverhead(player)
 			end
 		end
 	end)
@@ -380,7 +399,7 @@ function RebirthService.init(map, notifyFn)
 	-- Al entrar, sube tu marca al top (por si renaciste en otro servidor sin que se guardara)
 	DataService.Loaded:Connect(function(player)
 		local data = DataService.get(player)
-		refreshOverhead(player)
+		RebirthService.refreshOverhead(player)
 		if rankStore and data and (data.Rebirths or 0) > 0 then
 			task.spawn(pcall, function()
 				(rankStore :: OrderedDataStore):SetAsync(tostring(player.UserId), data.Rebirths)

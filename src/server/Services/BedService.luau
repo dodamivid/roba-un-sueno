@@ -8,6 +8,7 @@ local GameConfig = require(Shared.Config.GameConfig)
 local Formulas = require(Shared.Formulas)
 
 local DataService = require(script.Parent.DataService)
+local BonusService = require(script.Parent.BonusService)
 local PlotService = require(script.Parent.PlotService)
 
 local BedService = {}
@@ -23,9 +24,13 @@ local function setSleeping(player: Player, value: boolean)
 	local session = DataService.getSession(player)
 	if session then
 		session.Sleeping = value
+		-- inicio del sueño profundo (se reinicia al levantarte)
+		session.SleepSince = if value then os.clock() else nil
 	end
 	if player.Parent then
 		player:SetAttribute("Sleeping", value)
+		-- hora del servidor en que te dormiste, para que el HUD calcule el sueño profundo
+		player:SetAttribute("SleepSince", if value then workspace:GetServerTimeNow() else nil)
 	end
 end
 
@@ -127,8 +132,7 @@ function BedService.init(map)
 						BedService.stop(player)
 					else
 						DataService.updateLight(player, function(data)
-							local mult = DataService.passValue(player, "SleepMultiplier", 1)
-								* Formulas.rebirthMultiplier(data.Rebirths or 0)
+							local mult = BonusService.sleepMultiplier(player, data)
 							data.Speed += Formulas.bedGain(data.BedLevel, mult)
 						end)
 					end

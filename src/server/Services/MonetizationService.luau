@@ -9,6 +9,7 @@ local Products = require(Shared.Config.Products)
 local DataService = require(script.Parent.DataService)
 local PlotService = require(script.Parent.PlotService)
 local EconomyService = require(script.Parent.EconomyService)
+local CosmeticService = require(script.Parent.CosmeticService)
 
 local MonetizationService = {}
 
@@ -129,6 +130,7 @@ function MonetizationService.init(notifyFn)
 			local key = passKeyById(passId)
 			if key then
 				grantPass(player, key)
+				CosmeticService.onPassGranted(player, key) -- almohada/estela: se equipa sola
 				notify(player, "notify.thanks")
 			end
 		end

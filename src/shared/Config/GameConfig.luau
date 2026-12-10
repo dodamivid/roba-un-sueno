@@ -163,6 +163,26 @@ return {
 		TrailMinSpeed = 15,
 	},
 
+	-- Sueño profundo: entre más tiempo duermes sin levantarte, más ganas
+	DeepSleep = {
+		MaxMult = 2, -- llega a x2 ...
+		RampSeconds = 90, -- ... a los 90 s dormido
+		-- Con el pase Antifaz (SleepMask):
+		MaskMaxMult = 3,
+		MaskRampSeconds = 30,
+	},
+
+	-- Bonos que se suman (+%) al multiplicador de dormir
+	Bonuses = {
+		GroupId = 0, -- pon aquí el ID de tu grupo de Roblox (0 = desactivado)
+		Group = 0.10, -- +10% por estar en el grupo
+		Premium = 0.10, -- +10% para Roblox Premium
+		FriendEach = 0.10, -- +10% por cada amigo en el servidor ...
+		FriendMax = 0.30, -- ... hasta +30%
+		StreakEach = 0.05, -- +5% por cada día seguido que entras ...
+		StreakMax = 0.50, -- ... hasta +50%
+	},
+
 	-- Tablero del lobby con el top de renacimientos (de todos los servidores)
 	Leaderboard = {
 		StoreName = "RobaUnSueno_Rebirths_v1",

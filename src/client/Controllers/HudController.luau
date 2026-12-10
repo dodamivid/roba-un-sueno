@@ -182,6 +182,15 @@ local function decodeCarrying()
 	return if ok then info else nil
 end
 
+local function decodeJson(name: string)
+	local raw = player:GetAttribute(name)
+	if type(raw) ~= "string" or raw == "" then
+		return {}
+	end
+	local ok, value = pcall(HttpService.JSONDecode, HttpService, raw)
+	return if ok and type(value) == "table" then value else {}
+end
+
 local function refresh()
 	if not refs.ZzzValue then
 		return
@@ -218,8 +227,17 @@ local function refresh()
 
 	-- Estado (durmiendo)
 	if attr("Sleeping", false) then
-		local gain = Formulas.bedGain(attr("BedLevel", 0), attr("SleepMultiplier", 1) * Formulas.rebirthMultiplier(attr("Rebirths", 0)))
-		refs.Status.Text = Loc.t("ui.sleeping", { gain = string.format("%.2f", gain) })
+		local passes = decodeJson("Passes")
+		local hasMask = passes.SleepMask == true
+		local since = attr("SleepSince", workspace:GetServerTimeNow())
+		local deep = Formulas.deepSleepMultiplier(workspace:GetServerTimeNow() - since, hasMask)
+		local mult = attr("SleepMult", 1) * deep
+		local gain = Formulas.bedGain(attr("BedLevel", 0), mult)
+		local text = Loc.t("ui.sleeping", { mult = string.format("%.2f", mult), gain = string.format("%.2f", gain) })
+		if deep > 1.01 then
+			text ..= "\n" .. Loc.t("ui.deepSleep", { mult = string.format("%.2f", deep) })
+		end
+		refs.Status.Text = text
 		refs.Status.Visible = true
 	else
 		refs.Status.Visible = false

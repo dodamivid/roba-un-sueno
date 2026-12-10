@@ -12,6 +12,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local GameConfig = require(Shared.Config.GameConfig)
 local Worlds = require(Shared.Config.Worlds)
 local Products = require(Shared.Config.Products)
+local Cosmetics = require(Shared.Config.Cosmetics)
 local Format = require(Shared.Format)
 local Formulas = require(Shared.Formulas)
 local Remotes = require(Shared.Remotes)
@@ -219,7 +220,7 @@ local function fetchPrice(key: string, id: number, isPass: boolean)
 		else
 			priceCache[key] = nil
 		end
-		if frame and frame.Visible and currentTab == "store" then
+		if frame and frame.Visible then
 			ShopController.render()
 		end
 	end)
@@ -229,7 +230,7 @@ end
 
 local function renderUpgrades()
 	local level = attr("BedLevel", 0)
-	local mult = attr("SleepMultiplier", 1) * Formulas.rebirthMultiplier(attr("Rebirths", 0))
+	local mult = attr("SleepMult", 1) -- total de bonos (pases, renacer, almohada, estela, racha...)
 	local maxBed = level >= GameConfig.Bed.MaxLevel
 	local nextGain = string.format("%.2f", Formulas.bedGain(level + 1, mult))
 	card(1, {
@@ -331,6 +332,84 @@ local function renderStore()
 	end
 end
 
+-- Almohadas / estelas: comprar con Zzz, desbloquear con renacimientos o con Robux; equipar
+local EQUIP_COLOR = Color3.fromRGB(90, 140, 255)
+local EQUIPPED_COLOR = Color3.fromRGB(70, 190, 120)
+
+local function renderCosmetics(kind: string)
+	local owned = decodeAttr("Owned", {})
+	local equipped = decodeAttr("Equipped", {})
+	local passes = decodeAttr("Passes", {})
+	local rebirths = attr("Rebirths", 0)
+	local zzz = attr("Zzz", 0)
+	local ids = {}
+	for id in Cosmetics[kind] do
+		table.insert(ids, id)
+	end
+	table.sort(ids, function(a, b)
+		return Cosmetics[kind][a].Order < Cosmetics[kind][b].Order
+	end)
+	for i, id in ids do
+		local item = Cosmetics[kind][id]
+		local price = item.Price
+		local has
+		if price.Pass then
+			has = passes[price.Pass] == true
+		elseif price.Rebirths then
+			has = rebirths >= price.Rebirths
+		else
+			has = owned[kind] ~= nil and owned[kind][id] == true
+		end
+		local button
+		if has then
+			local isOn = equipped[kind] == id
+			button = {
+				Text = if isOn then Loc.t("ui.equipped") else Loc.t("ui.equip"),
+				Color = if isOn then EQUIPPED_COLOR else EQUIP_COLOR,
+				Enabled = true,
+				OnClick = function()
+					request("EquipCosmetic", { Kind = kind, Id = id })
+				end,
+			}
+		elseif price.Zzz then
+			button = {
+				Text = "💤 " .. Format.number(price.Zzz),
+				Color = ZZZ_COLOR,
+				Enabled = zzz >= price.Zzz,
+				OnClick = function()
+					request("BuyCosmetic", { Kind = kind, Id = id })
+				end,
+			}
+		elseif price.Rebirths then
+			button = { Text = Loc.t("ui.needRebirths", { n = price.Rebirths }), Color = DISABLED, Enabled = false }
+		else
+			local pass = Products.GamePasses[price.Pass]
+			local available = pass ~= nil and pass.Id ~= 0
+			local text = Loc.t("ui.unavailable")
+			if available then
+				fetchPrice(price.Pass, pass.Id, true)
+				local p = priceCache[price.Pass]
+				text = if p and p ~= "…" then p else Loc.t("ui.buy")
+			end
+			button = {
+				Text = text,
+				Color = ROBUX_COLOR,
+				Enabled = available,
+				OnClick = function()
+					request("Purchase", price.Pass)
+				end,
+			}
+		end
+		card(i, {
+			Title = Loc.t(string.lower(kind) .. "." .. id .. ".name"),
+			Subtitle = "",
+			Icon = item,
+			Stat = Loc.t("ui.cosmeticMult", { mult = item.Mult }),
+			Buttons = { button },
+		})
+	end
+end
+
 function ShopController.render()
 	if not (frame and frame.Visible) then
 		return
@@ -340,6 +419,10 @@ function ShopController.render()
 		renderUpgrades()
 	elseif currentTab == "worlds" then
 		renderWorlds()
+	elseif currentTab == "pillows" then
+		renderCosmetics("Pillow")
+	elseif currentTab == "trails" then
+		renderCosmetics("Trail")
 	else
 		renderStore()
 	end
@@ -468,11 +551,13 @@ local function build()
 	}, {
 		UI.new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0.015, 0), SortOrder = Enum.SortOrder.LayoutOrder }),
 	})
-	local tabIds = if GameConfig.Progression.RequireUnlock then { "upgrades", "worlds", "store" } else { "upgrades", "store" }
+	local tabIds = if GameConfig.Progression.RequireUnlock
+		then { "upgrades", "worlds", "pillows", "trails", "store" }
+		else { "upgrades", "pillows", "trails", "store" }
 	for order, id in tabIds do
 		local button = UI.new("TextButton", {
 			LayoutOrder = order,
-			Size = UDim2.fromScale(0.22, 1),
+			Size = UDim2.fromScale((1 - 0.015 * (#tabIds - 1)) / #tabIds, 1),
 			AutoButtonColor = false,
 			Font = FONT,
 			TextScaled = true,
@@ -524,7 +609,7 @@ function ShopController.init()
 	build()
 	HudController.onShop(ShopController.toggle)
 	-- Sólo re-dibujar cuando cambia algo que afecta la tienda (no cada tick de Zzz)
-	local relevant = { BedLevel = true, JarSlots = true, BaseJarSlots = true, Unlocked = true, Passes = true, SleepMultiplier = true }
+	local relevant = { BedLevel = true, JarSlots = true, BaseJarSlots = true, Unlocked = true, Passes = true, SleepMultiplier = true, SleepMult = true, Owned = true, Equipped = true, Rebirths = true }
 	player.AttributeChanged:Connect(function(name)
 		if relevant[name] then
 			ShopController.render()
