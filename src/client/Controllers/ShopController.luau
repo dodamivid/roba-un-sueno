@@ -229,7 +229,7 @@ end
 
 local function renderUpgrades()
 	local level = attr("BedLevel", 0)
-	local mult = attr("SleepMultiplier", 1)
+	local mult = attr("SleepMultiplier", 1) * Formulas.rebirthMultiplier(attr("Rebirths", 0))
 	local maxBed = level >= GameConfig.Bed.MaxLevel
 	local nextGain = string.format("%.2f", Formulas.bedGain(level + 1, mult))
 	card(1, {

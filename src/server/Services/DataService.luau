@@ -24,6 +24,7 @@ local function defaultData()
 	return {
 		Zzz = GameConfig.Player.StartingZzz,
 		Speed = 0,
+		Rebirths = 0,
 		BedLevel = 0,
 		JarSlots = GameConfig.Jars.StartingSlots,
 		Unlocked = { Worlds[1].Id },
@@ -141,6 +142,7 @@ function DataService.sync(player: Player)
 	player:SetAttribute("Zzz", data.Zzz)
 	player:SetAttribute("Speed", data.Speed)
 	player:SetAttribute("BedLevel", data.BedLevel)
+	player:SetAttribute("Rebirths", data.Rebirths)
 	player:SetAttribute("JarSlots", DataService.effectiveJarSlots(player))
 	player:SetAttribute("BaseJarSlots", data.JarSlots)
 	player:SetAttribute("Unlocked", HttpService:JSONEncode(data.Unlocked))
@@ -155,6 +157,7 @@ function DataService.sync(player: Player)
 	if leaderstats then
 		leaderstats["💤"].Value = math.floor(data.Zzz)
 		leaderstats["⚡"].Value = math.floor(data.Speed)
+		leaderstats["🔁"].Value = data.Rebirths or 0
 	end
 
 	local character = player.Character
@@ -259,6 +262,9 @@ local function createLeaderstats(player: Player)
 	local speed = Instance.new("NumberValue")
 	speed.Name = "⚡"
 	speed.Parent = folder
+	local rebirths = Instance.new("IntValue")
+	rebirths.Name = "🔁"
+	rebirths.Parent = folder
 	folder.Parent = player
 end
 

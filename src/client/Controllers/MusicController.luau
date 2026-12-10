@@ -29,6 +29,7 @@ local NOTIFY_SFX = {
 	["notify.jarBought"] = "Buy",
 	["notify.worldUnlocked"] = "Buy",
 	["notify.thanks"] = "Buy",
+	["notify.rebirth"] = "Escaped",
 }
 
 local function makeSound(id: number, looped: boolean, volume: number): Sound?

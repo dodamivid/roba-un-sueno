@@ -15,6 +15,7 @@ local EconomyService = require(Services.EconomyService)
 local MonetizationService = require(Services.MonetizationService)
 local DebugService = require(Services.DebugService)
 local ObstacleService = require(Services.ObstacleService)
+local RebirthService = require(Services.RebirthService)
 
 local requestRemote = Remotes.get("Request") :: RemoteFunction
 local notifyRemote = Remotes.get("Notify") :: RemoteEvent
@@ -40,6 +41,7 @@ EconomyService.init(notify)
 MonetizationService.init(notify)
 DebugService.init(notify)
 ObstacleService.init()
+RebirthService.init(map, notify)
 DataService.init() -- al final, para que los demás ya escuchen DataService.Loaded
 
 -- Acciones que el cliente puede pedir
@@ -51,6 +53,7 @@ local handlers = {
 	Wake = BedService.wake,
 	SellDream = EconomyService.sellFromInventory,
 	SellAll = EconomyService.sellAll,
+	Rebirth = RebirthService.rebirth,
 	DebugSetSpeed = DebugService.setSpeed,
 	DebugAddZzz = DebugService.addZzz,
 	DebugRotateNightmare = DebugService.rotateNightmare,

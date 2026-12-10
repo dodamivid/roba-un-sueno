@@ -7,6 +7,7 @@ return {
 		KingSizeBed = { Id = 0, Kind = "SleepMultiplier", Value = 2, Icon = "👑", Image = 99450923027445, Color = Color3.fromRGB(255, 200, 80) },
 		ExtraJars = { Id = 0, Kind = "ExtraJarSlots", Value = 4, Icon = "🫙", Image = 86699621510506, Color = Color3.fromRGB(120, 200, 255) },
 		VIP = { Id = 0, Kind = "ZzzMultiplier", Value = 1.5, Icon = "💎", Image = 123545386282629, Color = Color3.fromRGB(190, 120, 255) },
+		SuperRebirth = { Id = 0, Kind = "RebirthMultiplier", Value = 2, Icon = "🔁", Image = 0, Color = Color3.fromRGB(255, 120, 200) },
 	},
 
 	DevProducts = {
@@ -25,5 +26,5 @@ return {
 	},
 
 	-- Orden en que se muestran en la tienda
-	Order = { "KingSizeBed", "ExtraJars", "VIP", "WarmMilk", "DreamCatcher", "ZzzSmall", "ZzzBig" },
+	Order = { "KingSizeBed", "SuperRebirth", "ExtraJars", "VIP", "WarmMilk", "DreamCatcher", "ZzzSmall", "ZzzBig" },
 }

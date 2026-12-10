@@ -141,6 +141,39 @@ return {
 		},
 	},
 
+	-- Renacer: al llegar a cierta velocidad vuelves a ⚡0 y 💤 inicial (conservas cama, frascos y sueños)
+	-- y dormir te da más velocidad para siempre.
+	Rebirth = {
+		Enabled = true,
+		BaseSpeed = 60, -- velocidad necesaria para el 1er renacer
+		SpeedPerRebirth = 15, -- +15 por cada renacer
+		MaxSpeed = 130, -- tope (por arriba de esto ya no sirve más velocidad)
+		BonusPerRebirth = 0.5, -- cada renacer: +50% velocidad al dormir
+		-- Títulos sobre la cabeza según renacimientos (Min = renacimientos necesarios)
+		Titles = {
+			{ Min = 0, Key = "title.sleepyhead", Color = Color3.fromRGB(200, 200, 230) },
+			{ Min = 1, Key = "title.dreamer", Color = Color3.fromRGB(140, 220, 255) },
+			{ Min = 3, Key = "title.thief", Color = Color3.fromRGB(120, 255, 170) },
+			{ Min = 5, Key = "title.hunter", Color = Color3.fromRGB(255, 200, 90) },
+			{ Min = 10, Key = "title.lord", Color = Color3.fromRGB(255, 120, 200) },
+			{ Min = 20, Key = "title.king", Color = Color3.fromRGB(255, 80, 80) },
+			{ Min = 50, Key = "title.god", Color = Color3.fromRGB(190, 120, 255), Rainbow = true },
+		},
+		-- Estela al correr: aparece desde esta velocidad (stat) con el color de tu título
+		TrailMinSpeed = 15,
+	},
+
+	-- Tablero del lobby con el top de renacimientos (de todos los servidores)
+	Leaderboard = {
+		StoreName = "RobaUnSueno_Rebirths_v1",
+		Size = 10,
+		RefreshSeconds = 120,
+		Position = Vector3.new(-75, 0, 44), -- en el pasillo, mirando hacia los cuartos
+	},
+	RebirthAltar = {
+		Position = Vector3.new(75, 0, 44),
+	},
+
 	-- Obstáculos en el carril central de cada etapa (la decoración vive en |x| >= 14).
 	-- La pesadilla los atraviesa; tú tienes que esquivarlos o saltarlos.
 	Obstacles = {

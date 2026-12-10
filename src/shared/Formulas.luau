@@ -12,6 +12,28 @@ function Formulas.bedGain(level: number, multiplier: number?): number
 	return bed.BaseGainPerTick * (1 + level * bed.GainPerLevel) * (multiplier or 1)
 end
 
+-- Velocidad necesaria para el siguiente renacer
+function Formulas.rebirthCost(rebirths: number): number
+	local r = GameConfig.Rebirth
+	return math.min(r.BaseSpeed + rebirths * r.SpeedPerRebirth, r.MaxSpeed)
+end
+
+-- Multiplicador de velocidad al dormir por renacimientos
+function Formulas.rebirthMultiplier(rebirths: number): number
+	return 1 + (rebirths or 0) * GameConfig.Rebirth.BonusPerRebirth
+end
+
+-- Título según renacimientos
+function Formulas.rebirthTitle(rebirths: number)
+	local best = GameConfig.Rebirth.Titles[1]
+	for _, t in GameConfig.Rebirth.Titles do
+		if (rebirths or 0) >= t.Min then
+			best = t
+		end
+	end
+	return best
+end
+
 function Formulas.bedUpgradeCost(level: number): number
 	local bed = GameConfig.Bed
 	return math.floor(bed.UpgradeBaseCost * bed.UpgradeCostGrowth ^ level)

@@ -218,7 +218,7 @@ local function refresh()
 
 	-- Estado (durmiendo)
 	if attr("Sleeping", false) then
-		local gain = Formulas.bedGain(attr("BedLevel", 0), attr("SleepMultiplier", 1))
+		local gain = Formulas.bedGain(attr("BedLevel", 0), attr("SleepMultiplier", 1) * Formulas.rebirthMultiplier(attr("Rebirths", 0)))
 		refs.Status.Text = Loc.t("ui.sleeping", { gain = string.format("%.2f", gain) })
 		refs.Status.Visible = true
 	else
@@ -275,6 +275,7 @@ local NOTIFY_COLORS = {
 	["notify.deposited"] = Color3.fromRGB(120, 255, 170),
 	["notify.escaped"] = Color3.fromRGB(120, 255, 170),
 	["notify.thanks"] = Color3.fromRGB(255, 220, 120),
+	["notify.rebirth"] = Color3.fromRGB(255, 140, 210),
 }
 
 function HudController.toast(text: string, color: Color3?)
