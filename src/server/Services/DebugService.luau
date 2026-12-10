@@ -64,6 +64,7 @@ function DebugService.rotateNightmare(player: Player, index: any)
 		yaw -= 360
 	end
 	AssetFactory.YawOverrides[id] = yaw
+	workspace:SetAttribute("DevYaw_" .. id, yaw) -- el panel 🛠 lo muestra en el botón
 	NestService.rebuildIdle(index)
 	notify(player, "notify.devYaw", { id = id, yaw = yaw })
 	return true

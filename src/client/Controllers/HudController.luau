@@ -281,6 +281,7 @@ function HudController.toast(text: string, color: Color3?)
 		return
 	end
 	local toast = UI.new("Frame", {
+		ZIndex = 50,
 		Size = UDim2.fromScale(1, 0.22),
 		BackgroundColor3 = UI.Theme.Panel,
 		BackgroundTransparency = 0.05,
@@ -291,7 +292,7 @@ function HudController.toast(text: string, color: Color3?)
 		UI.new("UIPadding", { PaddingLeft = UDim.new(0.04, 0), PaddingRight = UDim.new(0.04, 0), PaddingTop = UDim.new(0.12, 0), PaddingBottom = UDim.new(0.12, 0) }),
 	})
 	local scale = UI.new("UIScale", { Scale = 0.6, Parent = toast })
-	local label = scaleText({ Size = UDim2.fromScale(1, 1), Text = text, TextColor3 = color or UI.Theme.Text, Parent = toast })
+	local label = scaleText({ ZIndex = 51, Size = UDim2.fromScale(1, 1), Text = text, TextColor3 = color or UI.Theme.Text, Parent = toast })
 	TweenService:Create(scale, BOUNCE, { Scale = 1 }):Play()
 	task.delay(3, function()
 		local info = TweenInfo.new(0.35)
@@ -350,32 +351,33 @@ local function build()
 	HudController.Gui = gui
 
 	-- ===== Arriba al centro: Zzz y velocidad =====
+	-- Esquina superior izquierda (debajo de los botones de Roblox): el centro queda libre
 	local top = UI.new("Frame", {
-		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.fromScale(0.5, 0.01),
-		Size = UDim2.fromScale(0.34, 0.06),
+		AnchorPoint = Vector2.new(0, 0),
+		Position = UDim2.fromScale(0.012, 0.115),
+		Size = UDim2.fromScale(0.17, 0.12),
 		BackgroundTransparency = 1,
 		Parent = gui,
 	}, {
-		aspect(6.2),
-		UI.new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, HorizontalAlignment = Enum.HorizontalAlignment.Center, Padding = UDim.new(0.03, 0), SortOrder = Enum.SortOrder.LayoutOrder }),
+		aspect(2.6),
+		UI.new("UIListLayout", { FillDirection = Enum.FillDirection.Vertical, Padding = UDim.new(0.06, 0), SortOrder = Enum.SortOrder.LayoutOrder }),
 	})
 
-	refs.ZzzPill = pill({ LayoutOrder = 1, Size = UDim2.fromScale(0.52, 1), Parent = top }, UI.Theme.Gold)
-	scaleText({ Position = UDim2.fromScale(0.04, 0.1), Size = UDim2.fromScale(0.22, 0.8), Text = "💤", Parent = refs.ZzzPill })
+	refs.ZzzPill = pill({ LayoutOrder = 1, Size = UDim2.fromScale(1, 0.47), Parent = top }, UI.Theme.Gold)
+	scaleText({ Position = UDim2.fromScale(0.03, 0.1), Size = UDim2.fromScale(0.16, 0.8), Text = "💤", Parent = refs.ZzzPill })
 	refs.ZzzValue = scaleText({ Position = UDim2.fromScale(0.26, 0.06), Size = UDim2.fromScale(0.68, 0.58), TextColor3 = UI.Theme.Gold, TextXAlignment = Enum.TextXAlignment.Left, Parent = refs.ZzzPill })
 	refs.Income = scaleText({ Position = UDim2.fromScale(0.26, 0.6), Size = UDim2.fromScale(0.68, 0.32), TextColor3 = UI.Theme.SubText, TextXAlignment = Enum.TextXAlignment.Left, Parent = refs.ZzzPill })
 
-	refs.SpeedPill = pill({ LayoutOrder = 2, Size = UDim2.fromScale(0.45, 1), Parent = top }, UI.Theme.Accent)
-	scaleText({ Position = UDim2.fromScale(0.04, 0.1), Size = UDim2.fromScale(0.22, 0.8), Text = "⚡", Parent = refs.SpeedPill })
+	refs.SpeedPill = pill({ LayoutOrder = 2, Size = UDim2.fromScale(1, 0.47), Parent = top }, UI.Theme.Accent)
+	scaleText({ Position = UDim2.fromScale(0.03, 0.1), Size = UDim2.fromScale(0.16, 0.8), Text = "⚡", Parent = refs.SpeedPill })
 	refs.SpeedValue = scaleText({ Position = UDim2.fromScale(0.27, 0.06), Size = UDim2.fromScale(0.66, 0.58), TextXAlignment = Enum.TextXAlignment.Left, Parent = refs.SpeedPill })
 	refs.SpeedLabel = scaleText({ Position = UDim2.fromScale(0.27, 0.6), Size = UDim2.fromScale(0.66, 0.32), TextColor3 = UI.Theme.SubText, TextXAlignment = Enum.TextXAlignment.Left, Parent = refs.SpeedPill })
 
 	-- Barra de progreso hacia la siguiente etapa
 	local bar = UI.new("Frame", {
-		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.fromScale(0.5, 0.075),
-		Size = UDim2.fromScale(0.26, 0.026),
+		AnchorPoint = Vector2.new(0, 0),
+		Position = UDim2.fromScale(0.012, 0.245),
+		Size = UDim2.fromScale(0.17, 0.026),
 		BackgroundColor3 = Color3.fromRGB(25, 20, 45),
 		Parent = gui,
 	}, {
@@ -484,6 +486,7 @@ local function build()
 
 	-- ===== Avisos =====
 	refs.Toasts = UI.new("Frame", {
+		ZIndex = 50,
 		AnchorPoint = Vector2.new(1, 0),
 		Position = UDim2.fromScale(0.985, 0.4),
 		Size = UDim2.fromScale(0.28, 0.3),

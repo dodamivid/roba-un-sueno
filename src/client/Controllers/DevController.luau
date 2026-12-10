@@ -5,6 +5,8 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Formulas = require(Shared.Formulas)
 local Worlds = require(Shared.Config.Worlds)
+local Nightmares = require(Shared.Config.Nightmares)
+local GameConfig = require(Shared.Config.GameConfig)
 local Remotes = require(Shared.Remotes)
 
 local UI = require(script.Parent.UI)
@@ -34,7 +36,7 @@ local function build()
 	local panel = UI.new("Frame", {
 		AnchorPoint = Vector2.new(1, 1),
 		Position = UDim2.new(1, -12, 1, -64),
-		Size = UDim2.fromOffset(260, 150 + #Worlds * 32),
+		Size = UDim2.fromOffset(290, 150 + #Worlds * 32),
 		BackgroundColor3 = UI.Theme.Panel,
 		Visible = false,
 		Parent = gui,
@@ -92,11 +94,22 @@ local function build()
 		local turn = UI.button({
 			Position = UDim2.fromScale(0.78, 0),
 			Size = UDim2.fromScale(0.22, 1),
-			Text = "↻",
 			BackgroundColor3 = Color3.fromRGB(200, 120, 40),
-			MaxTextSize = 18,
+			MaxTextSize = 16,
 			Parent = row,
 		})
+		-- Muestra el giro actual de la pesadilla (el servidor lo publica en workspace)
+		local id = world.NightmareId
+		local def = Nightmares[id]
+		local function showYaw()
+			local yaw = workspace:GetAttribute("DevYaw_" .. id)
+			if yaw == nil then
+				yaw = (def and def.Yaw) or GameConfig.CustomModelYaw.Nightmares or 0
+			end
+			turn.Text = "↻ " .. tostring(yaw)
+		end
+		showYaw()
+		workspace:GetAttributeChangedSignal("DevYaw_" .. id):Connect(showYaw)
 		turn.Activated:Connect(function()
 			call("DebugRotateNightmare", i)
 		end)
