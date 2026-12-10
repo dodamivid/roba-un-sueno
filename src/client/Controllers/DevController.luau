@@ -48,7 +48,12 @@ local function build()
 		panel.Visible = not panel.Visible
 	end)
 
-	UI.label({ LayoutOrder = 1, Size = UDim2.new(1, 0, 0, 24), Text = "🛠 DEV", TextColor3 = UI.Theme.Gold, Parent = panel })
+	local header = UI.new("Frame", { LayoutOrder = 1, Size = UDim2.new(1, 0, 0, 28), BackgroundTransparency = 1, Parent = panel })
+	UI.label({ Size = UDim2.new(1, -36, 1, 0), Text = "🛠 DEV", TextColor3 = UI.Theme.Gold, TextXAlignment = Enum.TextXAlignment.Left, Parent = header })
+	local close = UI.button({ AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromScale(1, 0), Size = UDim2.fromOffset(28, 28), Text = "X", BackgroundColor3 = Color3.fromRGB(230, 80, 100), Parent = header })
+	close.Activated:Connect(function()
+		panel.Visible = false
+	end)
 
 	local row = UI.new("Frame", { LayoutOrder = 2, Size = UDim2.new(1, 0, 0, 40), BackgroundTransparency = 1, Parent = panel })
 	local box = UI.new("TextBox", {

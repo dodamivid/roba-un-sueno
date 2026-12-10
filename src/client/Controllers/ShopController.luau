@@ -47,22 +47,60 @@ local function request(action: string, arg: any?)
 	end)
 end
 
-local function row(order: number, title: string, desc: string, buttonText: string, enabled: boolean, onClick: (() -> ())?)
+-- Cuadrito con el ícono del producto (emoji o imagen si config trae Image)
+local function iconTile(parent: Instance, icon)
+	local tile = UI.new("Frame", {
+		Size = UDim2.fromScale(1, 1),
+		BackgroundColor3 = icon and icon.Color or UI.Theme.Accent,
+		Parent = parent,
+	}, {
+		UI.new("UIAspectRatioConstraint", { AspectRatio = 1 }),
+		UI.corner(12),
+		UI.stroke(Color3.fromRGB(20, 10, 40), 2),
+		UI.new("UIGradient", { Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(170, 170, 170)), Rotation = 90 }),
+	})
+	if icon and icon.Image and icon.Image ~= 0 then
+		UI.new("ImageLabel", {
+			BackgroundTransparency = 1,
+			Size = UDim2.fromScale(0.85, 0.85),
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromScale(0.5, 0.5),
+			Image = "rbxassetid://" .. icon.Image,
+			ScaleType = Enum.ScaleType.Fit,
+			Parent = tile,
+		})
+	else
+		UI.new("TextLabel", {
+			BackgroundTransparency = 1,
+			Size = UDim2.fromScale(1, 1),
+			Font = UI.Theme.Font,
+			TextScaled = true,
+			Text = icon and icon.Icon or "✨",
+			Parent = tile,
+		}, { UI.padding(6) })
+	end
+	return tile
+end
+
+local function row(order: number, title: string, desc: string, buttonText: string, enabled: boolean, onClick: (() -> ())?, icon: any?)
 	local r = UI.new("Frame", {
 		LayoutOrder = order,
-		Size = UDim2.new(1, -8, 0, 78),
+		Size = UDim2.new(1, -8, 0, 84),
 		BackgroundColor3 = UI.Theme.PanelLight,
 		Parent = content,
 	}, { UI.corner(12), UI.padding(8) })
-	UI.label({ Size = UDim2.new(0.65, 0, 0.5, 0), Text = title, TextXAlignment = Enum.TextXAlignment.Left, MaxTextSize = 24, Parent = r })
+	local iconHolder = UI.new("Frame", { Size = UDim2.fromScale(0.15, 1), BackgroundTransparency = 1, Parent = r })
+	iconTile(iconHolder, icon)
+	local texts = UI.new("Frame", { Position = UDim2.fromScale(0.17, 0), Size = UDim2.fromScale(0.5, 1), BackgroundTransparency = 1, Parent = r })
+	UI.label({ Size = UDim2.new(1, 0, 0.5, 0), Text = title, TextXAlignment = Enum.TextXAlignment.Left, MaxTextSize = 24, Parent = texts })
 	UI.label({
 		Position = UDim2.fromScale(0, 0.52),
-		Size = UDim2.new(0.65, 0, 0.45, 0),
+		Size = UDim2.new(1, 0, 0.45, 0),
 		Text = desc,
 		TextColor3 = UI.Theme.SubText,
 		TextXAlignment = Enum.TextXAlignment.Left,
 		MaxTextSize = 18,
-		Parent = r,
+		Parent = texts,
 	})
 	local button = UI.button({
 		AnchorPoint = Vector2.new(1, 0.5),
@@ -93,23 +131,23 @@ local function renderUpgrades()
 	local level = attr("BedLevel", 0)
 	local mult = attr("SleepMultiplier", 1)
 	if level >= GameConfig.Bed.MaxLevel then
-		row(1, Loc.t("ui.upgradeBed", { level = level }), "", Loc.t("ui.maxed"), false)
+		row(1, Loc.t("ui.upgradeBed", { level = level }), "", Loc.t("ui.maxed"), false, nil, Products.UpgradeIcons.UpgradeBed)
 	else
 		local nextGain = string.format("%.2f", Formulas.bedGain(level + 1, mult))
 		row(1, Loc.t("ui.upgradeBed", { level = level }), Loc.t("ui.upgradeBed.desc", { gain = nextGain }),
 			Loc.t("ui.cost", { cost = Format.number(Formulas.bedUpgradeCost(level)) }), true, function()
 				request("UpgradeBed")
-			end)
+			end, Products.UpgradeIcons.UpgradeBed)
 	end
 
 	local baseSlots = attr("BaseJarSlots", GameConfig.Jars.StartingSlots)
 	local title = Loc.t("ui.buyJar", { slots = attr("JarSlots", baseSlots), max = GameConfig.Jars.MaxSlots })
 	if baseSlots >= GameConfig.Jars.MaxSlots then
-		row(2, title, Loc.t("ui.buyJar.desc"), Loc.t("ui.maxed"), false)
+		row(2, title, Loc.t("ui.buyJar.desc"), Loc.t("ui.maxed"), false, nil, Products.UpgradeIcons.BuyJar)
 	else
 		row(2, title, Loc.t("ui.buyJar.desc"), Loc.t("ui.cost", { cost = Format.number(Formulas.jarCost(baseSlots)) }), true, function()
 			request("BuyJar")
-		end)
+		end, Products.UpgradeIcons.BuyJar)
 	end
 end
 
@@ -120,11 +158,11 @@ local function renderWorlds()
 		local prevUnlocked = i == 1 or table.find(unlocked, Worlds[i - 1].Id) ~= nil
 		local desc = Loc.t("ui.worldInfo", { speed = world.NightmareSpeed, mult = world.Multiplier })
 		if isUnlocked then
-			row(i, Loc.t("world." .. world.Id), desc, Loc.t("ui.unlocked"), false)
+			row(i, Loc.t("world." .. world.Id), desc, Loc.t("ui.unlocked"), false, nil, Products.UpgradeIcons.World)
 		else
 			row(i, Loc.t("world." .. world.Id), desc, Loc.t("ui.cost", { cost = Format.number(world.UnlockCost) }), prevUnlocked, function()
 				request("UnlockWorld", world.Id)
-			end)
+			end, Products.UpgradeIcons.World)
 		end
 	end
 end
@@ -162,16 +200,16 @@ local function renderStore()
 			local title = Loc.t("product." .. key .. ".name")
 			local desc = Loc.t("product." .. key .. ".desc")
 			if item.Id == 0 then
-				row(i, title, desc, Loc.t("ui.unavailable"), false)
+				row(i, title, desc, Loc.t("ui.unavailable"), false, nil, item)
 			elseif pass and passes[key] then
-				row(i, title, desc, Loc.t("ui.owned"), false)
+				row(i, title, desc, Loc.t("ui.owned"), false, nil, item)
 			else
 				fetchPrice(key, item.Id, pass ~= nil)
 				local price = priceCache[key]
 				local text = if price and price ~= "…" then price else Loc.t("ui.buy")
 				row(i, title, desc, text, true, function()
 					request("Purchase", key)
-				end)
+				end, item)
 			end
 		end
 	end

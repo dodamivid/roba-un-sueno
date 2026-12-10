@@ -1,18 +1,27 @@
 -- Game passes y productos. Deja Id = 0 hasta crearlos en el Creator Dashboard;
 -- con 0 el botón aparece desactivado y nada truena.
+-- Icon: emoji que se muestra en la tienda. Image: ID de una imagen (rbxassetid) para usar en vez del emoji (0 = usar Icon).
+-- Color: fondo del cuadrito del ícono.
 return {
 	GamePasses = {
-		KingSizeBed = { Id = 0, Kind = "SleepMultiplier", Value = 2 },
-		ExtraJars = { Id = 0, Kind = "ExtraJarSlots", Value = 4 },
-		VIP = { Id = 0, Kind = "ZzzMultiplier", Value = 1.5 },
+		KingSizeBed = { Id = 0, Kind = "SleepMultiplier", Value = 2, Icon = "👑", Image = 0, Color = Color3.fromRGB(255, 200, 80) },
+		ExtraJars = { Id = 0, Kind = "ExtraJarSlots", Value = 4, Icon = "🫙", Image = 0, Color = Color3.fromRGB(120, 200, 255) },
+		VIP = { Id = 0, Kind = "ZzzMultiplier", Value = 1.5, Icon = "💎", Image = 0, Color = Color3.fromRGB(190, 120, 255) },
 	},
 
 	DevProducts = {
 		-- Paquetes de Zzz: dan N segundos de tu producción actual (mínimo MinAmount)
-		ZzzSmall = { Id = 0, Kind = "ZzzSeconds", Seconds = 300, MinAmount = 250 },
-		ZzzBig = { Id = 0, Kind = "ZzzSeconds", Seconds = 1800, MinAmount = 2000 },
-		WarmMilk = { Id = 0, Kind = "SpeedBoost", Bonus = 25, Duration = 600 },
-		DreamCatcher = { Id = 0, Kind = "SafeSteal", Charges = 3 },
+		ZzzSmall = { Id = 0, Kind = "ZzzSeconds", Seconds = 300, MinAmount = 250, Icon = "💤", Image = 0, Color = Color3.fromRGB(255, 220, 120) },
+		ZzzBig = { Id = 0, Kind = "ZzzSeconds", Seconds = 1800, MinAmount = 2000, Icon = "💰", Image = 0, Color = Color3.fromRGB(255, 180, 60) },
+		WarmMilk = { Id = 0, Kind = "SpeedBoost", Bonus = 25, Duration = 600, Icon = "🥛", Image = 0, Color = Color3.fromRGB(150, 200, 255) },
+		DreamCatcher = { Id = 0, Kind = "SafeSteal", Charges = 3, Icon = "🕸️", Image = 0, Color = Color3.fromRGB(200, 140, 255) },
+	},
+
+	-- Íconos de las mejoras con Zzz y de los mundos
+	UpgradeIcons = {
+		UpgradeBed = { Icon = "🛏️", Image = 0, Color = Color3.fromRGB(120, 160, 255) },
+		BuyJar = { Icon = "🫙", Image = 0, Color = Color3.fromRGB(140, 230, 200) },
+		World = { Icon = "🌙", Image = 0, Color = Color3.fromRGB(150, 120, 230) },
 	},
 
 	-- Orden en que se muestran en la tienda

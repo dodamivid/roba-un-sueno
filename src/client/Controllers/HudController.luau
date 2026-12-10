@@ -338,8 +338,8 @@ local function build()
 	-- ===== Arriba al centro: Zzz y velocidad =====
 	local top = UI.new("Frame", {
 		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.fromScale(0.5, 0.015),
-		Size = UDim2.fromScale(0.46, 0.085),
+		Position = UDim2.fromScale(0.5, 0.01),
+		Size = UDim2.fromScale(0.34, 0.06),
 		BackgroundTransparency = 1,
 		Parent = gui,
 	}, {
@@ -360,8 +360,8 @@ local function build()
 	-- Barra de progreso hacia la siguiente etapa
 	local bar = UI.new("Frame", {
 		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.fromScale(0.5, 0.108),
-		Size = UDim2.fromScale(0.34, 0.032),
+		Position = UDim2.fromScale(0.5, 0.075),
+		Size = UDim2.fromScale(0.26, 0.026),
 		BackgroundColor3 = Color3.fromRGB(25, 20, 45),
 		Parent = gui,
 	}, {
@@ -381,9 +381,9 @@ local function build()
 
 	-- Tarjeta "LLEVAS" (borde del color de la rareza, late suavecito)
 	refs.CarryCard = UI.new("Frame", {
-		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.fromScale(0.5, 0.155),
-		Size = UDim2.fromScale(0.3, 0.07),
+		AnchorPoint = Vector2.new(0.5, 1),
+		Position = UDim2.fromScale(0.5, 0.85),
+		Size = UDim2.fromScale(0.28, 0.065),
 		BackgroundColor3 = UI.Theme.Panel,
 		Visible = false,
 		Parent = gui,
@@ -405,9 +405,9 @@ local function build()
 	end)
 
 	refs.Status = scaleText({
-		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.fromScale(0.5, 0.155),
-		Size = UDim2.fromScale(0.4, 0.04),
+		AnchorPoint = Vector2.new(0.5, 1),
+		Position = UDim2.fromScale(0.5, 0.775),
+		Size = UDim2.fromScale(0.4, 0.035),
 		TextColor3 = Color3.fromRGB(150, 230, 255),
 		TextStrokeTransparency = 0.3,
 		Visible = false,
@@ -459,8 +459,8 @@ local function build()
 	-- Despertar (encima del inventario)
 	refs.WakeButton = cartoonButton({
 		AnchorPoint = Vector2.new(0.5, 1),
-		Position = UDim2.fromScale(0.5, 0.85),
-		Size = UDim2.fromScale(0.2, 0.08),
+		Position = UDim2.fromScale(0.5, 0.855),
+		Size = UDim2.fromScale(0.18, 0.07),
 		TextColor3 = Color3.fromRGB(50, 35, 10),
 		Visible = false,
 		Parent = gui,
@@ -470,13 +470,13 @@ local function build()
 
 	-- ===== Avisos =====
 	refs.Toasts = UI.new("Frame", {
-		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.fromScale(0.5, 0.24),
-		Size = UDim2.fromScale(0.36, 0.25),
+		AnchorPoint = Vector2.new(1, 0),
+		Position = UDim2.fromScale(0.985, 0.4),
+		Size = UDim2.fromScale(0.28, 0.3),
 		BackgroundTransparency = 1,
 		Parent = gui,
 	}, {
-		UI.new("UIListLayout", { Padding = UDim.new(0.03, 0), HorizontalAlignment = Enum.HorizontalAlignment.Center }),
+		UI.new("UIListLayout", { Padding = UDim.new(0.03, 0), HorizontalAlignment = Enum.HorizontalAlignment.Right }),
 	})
 end
 
