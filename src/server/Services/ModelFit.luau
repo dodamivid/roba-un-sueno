@@ -57,7 +57,7 @@ end
 function ModelFit.place(model: Model, at: CFrame, anchor: string?)
 	local minV, maxV = Vector3.one * math.huge, -Vector3.one * math.huge
 	for _, p in model:GetDescendants() do
-		if p:IsA("BasePart") then
+		if p:IsA("BasePart") and p.Transparency < 1 then
 			local half = p.ExtentsSize / 2
 			minV = minV:Min(p.Position - half)
 			maxV = maxV:Max(p.Position + half)
@@ -69,6 +69,48 @@ function ModelFit.place(model: Model, at: CFrame, anchor: string?)
 	local center = (minV + maxV) / 2
 	local current = if anchor == "bottom" then Vector3.new(center.X, minV.Y, center.Z) else center
 	model:PivotTo(model:GetPivot() + (at.Position - current))
+end
+
+-- Caja alineada al mundo usando las piezas visibles (ignora raíces invisibles)
+local function worldBox(model: Model): (Vector3, Vector3)
+	local minV, maxV = Vector3.one * math.huge, -Vector3.one * math.huge
+	for _, p in model:GetDescendants() do
+		if p:IsA("BasePart") and p.Transparency < 1 then
+			local half = p.ExtentsSize / 2
+			minV = minV:Min(p.Position - half)
+			maxV = maxV:Max(p.Position + half)
+		end
+	end
+	return minV, maxV
+end
+
+local function rotateAboutCenter(model: Model, rotation: CFrame)
+	local minV, maxV = worldBox(model)
+	local center = (minV + maxV) / 2
+	model:PivotTo(CFrame.new(center) * rotation * CFrame.new(-center) * model:GetPivot())
+end
+
+-- Acuesta el modelo probando giros de 90° y quedándose con el que queda MÁS BAJITO
+-- (mide las piezas reales, no el pivote). Luego lo gira para que su lado largo quede en X.
+function ModelFit.layFlat(model: Model)
+	local options = { CFrame.identity, CFrame.Angles(math.rad(90), 0, 0), CFrame.Angles(0, 0, math.rad(90)) }
+	local best, bestHeight = CFrame.identity, math.huge
+	local start = model:GetPivot()
+	for _, rotation in options do
+		model:PivotTo(start)
+		rotateAboutCenter(model, rotation)
+		local minV, maxV = worldBox(model)
+		local height = maxV.Y - minV.Y
+		if height < bestHeight - 0.01 then
+			best, bestHeight = rotation, height
+		end
+	end
+	model:PivotTo(start)
+	rotateAboutCenter(model, best)
+	local minV, maxV = worldBox(model)
+	if (maxV.Z - minV.Z) > (maxV.X - minV.X) then
+		rotateAboutCenter(model, CFrame.Angles(0, math.rad(90), 0))
+	end
 end
 
 -- Todo junto

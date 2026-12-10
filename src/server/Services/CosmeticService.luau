@@ -73,7 +73,20 @@ local function buildPillow(id: string, at: CFrame): Model
 		-- apoyada sobre el colchón (base de la almohada normal).
 		local rule = table.clone(GameConfig.ItemFit.Pillow)
 		rule.Yaw = GameConfig.ItemFit.PillowYaw[id] or 0
-		ModelFit.fit(model, at - Vector3.new(0, 0.4, 0), 5.5, rule, "bottom")
+		local target = at - Vector3.new(0, 0.4, 0)
+		if GameConfig.ItemFit.PillowLayFlat[id] then
+			-- acostarla midiendo sus piezas reales (como quedó bien la Estrella)
+			ModelFit.scaleLongest(model, 5.5)
+			model:PivotTo(CFrame.new(target.Position) * (model:GetPivot() - model:GetPivot().Position))
+			ModelFit.layFlat(model)
+			if rule.Yaw ~= 0 then
+				local b = model:GetBoundingBox()
+				model:PivotTo(CFrame.new(b.Position) * CFrame.Angles(0, math.rad(rule.Yaw), 0) * CFrame.new(-b.Position) * model:GetPivot())
+			end
+			ModelFit.place(model, target, "bottom")
+		else
+			ModelFit.fit(model, target, 5.5, rule, "bottom")
+		end
 		return model
 	end
 

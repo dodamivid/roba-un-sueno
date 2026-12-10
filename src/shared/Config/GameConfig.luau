@@ -173,6 +173,8 @@ return {
 		WarmMilk = {},
 		Pillow = { Thin = "Y", Long = "X" }, -- acostada, a lo ancho de la cama
 		PillowYaw = { Feather = 0, Cloud = 0, Star = 0 },
+		-- true = se acuesta sola probando giros hasta quedar lo más bajita posible
+		PillowLayFlat = { Feather = true, Cloud = true, Star = false },
 	},
 
 	-- Sueño profundo: entre más tiempo duermes sin levantarte, más ganas
