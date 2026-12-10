@@ -299,7 +299,11 @@ local function buildWorld(parent: Instance, index: number, world, zStart: number
 			Transparency = 1, -- sin barra visible: sólo sostiene el letrero
 		})
 	end
-	sign(gate, 4, "ui.stageSign", { n = index, world = "world." .. world.Id }, Color3.new(1, 1, 1), UDim2.fromScale(40, 5))
+	-- Sólo la entrada de la Etapa 1 lleva letrero flotante: los demás quedaban detrás de la
+	-- pesadilla de la etapa anterior y confundían. La etapa actual se muestra en el HUD.
+	if index == 1 then
+		sign(gate, 4, "ui.stageSign", { n = index, world = "world." .. world.Id }, Color3.new(1, 1, 1), UDim2.fromScale(40, 5))
+	end
 	if requireUnlock and world.UnlockCost > 0 then
 		local costText = sign(gate, Layout.WallHeight / 2 - 1, "ui.cost", { cost = Format.number(world.UnlockCost) }, Color3.fromRGB(255, 230, 120))
 		costText.Name = "CostText"

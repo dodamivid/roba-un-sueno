@@ -15,6 +15,7 @@ local Formulas = require(Shared.Formulas)
 local Remotes = require(Shared.Remotes)
 local Worlds = require(Shared.Config.Worlds)
 local Products = require(Shared.Config.Products)
+local GameConfig = require(Shared.Config.GameConfig)
 
 local UI = require(script.Parent.UI)
 local Loc = require(script.Parent.LocalizationController)
@@ -563,8 +564,104 @@ function HudController.refreshCaptions()
 	end
 end
 
+-- ===== Indicador de etapa (arriba al centro) =====
+-- Muestra en qué etapa estás según tu posición; al cruzar a otra etapa aparece un título grande unos segundos.
+local stageLayout = Formulas.stageLayout()
+local currentStage = 0
+
+local function stageAt(z: number): number
+	local rel = z - GameConfig.Layout.Origin.Z
+	for i, st in stageLayout.Stages do
+		if rel >= st.ZStart and rel < st.ZEnd then
+			return i
+		end
+	end
+	return 0
+end
+
+local function stageText(i: number): string
+	return Loc.t("ui.stageSign", { n = i, world = "world." .. Worlds[i].Id })
+end
+
+local function buildStageBanner(gui: ScreenGui)
+	refs.StageChip = pill({
+		Name = "StageChip",
+		AnchorPoint = Vector2.new(0.5, 0),
+		Position = UDim2.fromScale(0.5, 0.012),
+		Size = UDim2.fromScale(0.26, 0.05),
+		Visible = false,
+		Parent = gui,
+	}, UI.Theme.Gold)
+	aspect(7).Parent = refs.StageChip
+	refs.StageChipText = scaleText({
+		Position = UDim2.fromScale(0.05, 0.12),
+		Size = UDim2.fromScale(0.9, 0.76),
+		TextStrokeTransparency = 0.3,
+		Parent = refs.StageChip,
+	})
+
+	refs.StageFlash = scaleText({
+		Name = "StageFlash",
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.22),
+		Size = UDim2.fromScale(0.5, 0.08),
+		TextStrokeTransparency = 0,
+		TextTransparency = 1,
+		TextStrokeColor3 = Color3.new(0, 0, 0),
+		Visible = false,
+		Parent = gui,
+	})
+end
+
+local function flashStage(i: number, color: Color3)
+	local label = refs.StageFlash
+	label.Text = stageText(i)
+	label.TextColor3 = color
+	label.TextTransparency = 1
+	label.TextStrokeTransparency = 1
+	label.Visible = true
+	local inInfo = TweenInfo.new(0.35, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
+	TweenService:Create(label, inInfo, { TextTransparency = 0, TextStrokeTransparency = 0.2 }):Play()
+	task.delay(1.8, function()
+		if label.Text ~= stageText(i) then
+			return
+		end
+		local out = TweenService:Create(label, TweenInfo.new(0.6), { TextTransparency = 1, TextStrokeTransparency = 1 })
+		out:Play()
+		out.Completed:Wait()
+		if label.TextTransparency >= 1 then
+			label.Visible = false
+		end
+	end)
+end
+
+local function updateStage()
+	local character = player.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	local i = if root then stageAt(root.Position.Z) else 0
+	if i == currentStage then
+		return
+	end
+	currentStage = i
+	local chip = refs.StageChip
+	if i == 0 then
+		chip.Visible = false
+		return
+	end
+	local color = Worlds[i].Theme and Worlds[i].Theme.Props and Worlds[i].Theme.Props[1] or UI.Theme.Gold
+	refs.StageChipText.Text = stageText(i)
+	local stroke = chip:FindFirstChildOfClass("UIStroke")
+	if stroke then
+		stroke.Color = color
+	end
+	chip.Visible = true
+	pop(chip, 1.15)
+	flashStage(i, color)
+end
+
 function HudController.init()
 	build()
+	buildStageBanner(HudController.Gui :: ScreenGui)
 	refresh()
 	lastZzz = attr("Zzz", 0)
 	player.AttributeChanged:Connect(function(name)
@@ -575,6 +672,17 @@ function HudController.init()
 	end)
 	Loc.Changed:Connect(refresh)
 	Loc.Changed:Connect(HudController.refreshCaptions)
+	Loc.Changed:Connect(function()
+		if currentStage > 0 then
+			refs.StageChipText.Text = stageText(currentStage)
+		end
+	end)
+	task.spawn(function()
+		while true do
+			task.wait(0.2)
+			updateStage()
+		end
+	end)
 	HudController.refreshCaptions()
 	task.spawn(function()
 		while true do

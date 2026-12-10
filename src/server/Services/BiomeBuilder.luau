@@ -61,11 +61,11 @@ local function ball(ctx, name: string, size: number, center: Vector3, color: Col
 	return ctx.Part(p)
 end
 
-local function nestGlow(ctx, color: Color3)
+local function nestGlow(ctx, color: Color3, brightness: number?)
 	local glow = Instance.new("PointLight")
 	glow.Color = color
 	glow.Range = 18
-	glow.Brightness = 1.2
+	glow.Brightness = brightness or 1.2
 	glow.Parent = ctx.Nest
 	local sparkles = Instance.new("Sparkles")
 	sparkles.SparkleColor = color
@@ -1090,12 +1090,16 @@ function School.Decorate(ctx)
 		end
 	end
 
-	-- Lámparas fluorescentes del techo (parpadean en el cliente)
+	-- Lámparas fluorescentes del techo (parpadean en el cliente).
+	-- Van altas y lejos del nido para no deslumbrar al Maestro sin Cara (es blanco).
+	local nestZ = ctx.NestPosition.Z
 	for z = ctx.ZStart + 8, ctx.ZStart + ctx.Length - 4, 14 do
-		for _, x in { -14, 14 } do
-			local tube = ctx.Part({ Name = "FluorTube", Size = Vector3.new(1, 0.4, 7), CFrame = CFrame.new(o + Vector3.new(x, 14, z)), Color = SCH.Fluor, Material = Enum.Material.Neon, CanCollide = false })
-			tube:AddTag("Flicker")
-			pointLight(tube, SCH.Fluor, 20, 1.2)
+		if math.abs(z - nestZ) > 26 then
+			for _, x in { -14, 14 } do
+				local tube = ctx.Part({ Name = "FluorTube", Size = Vector3.new(1, 0.4, 7), CFrame = CFrame.new(o + Vector3.new(x, 30, z)), Color = SCH.Fluor, Material = Enum.Material.Neon, CanCollide = false })
+				tube:AddTag("Flicker")
+				pointLight(tube, SCH.Fluor, 22, 0.7)
+			end
 		end
 	end
 
@@ -1132,7 +1136,8 @@ function School.DecorateNest(ctx)
 		local a = i * 1.05
 		ctx.Part({ Name = "NestPaper" .. i, Size = Vector3.new(1.4, 0.05, 1.9), CFrame = CFrame.new(c.X + math.cos(a) * 4, top + 0.05, c.Z + math.sin(a) * 4) * CFrame.Angles(0, a, 0), Color = SCH.Paper, CanCollide = false })
 	end
-	nestGlow(ctx, SCH.Fluor)
+	-- Luz tenue y cálida (la blanca lo quemaba)
+	nestGlow(ctx, Color3.fromRGB(255, 190, 120), 0.35)
 end
 
 -- ===== Estilo Ocean (Océano de Estrellas) =====
@@ -1506,22 +1511,27 @@ function Attic.Decorate(ctx)
 		ctx.Part({ Name = "PlankSeam", Size = Vector3.new(0.12, 0.05, ctx.Length), CFrame = CFrame.new(o + Vector3.new(x, 0.03, ctx.ZStart + ctx.Length / 2)), Color = ATC.PlankDark, CanCollide = false })
 	end
 	-- Paredes de madera vieja y vigas del techo con telarañas
+	-- Paredes más altas para que el techo quede arriba de la pesadilla
+	local wallH = 34
 	for _, child in ctx.Folder:GetChildren() do
 		if child.Name == "Wall" and child:IsA("BasePart") then
 			child.Color = ATC.PlankDark
 			child.Material = Enum.Material.WoodPlanks
 			child.Transparency = 0
+			child.Size = Vector3.new(child.Size.X, wallH, child.Size.Z)
+			child.CFrame = CFrame.new(child.Position.X, o.Y + wallH / 2, child.Position.Z)
 		end
 	end
+	local beamY = wallH - 2
 	for z = ctx.ZStart + 6, ctx.ZStart + ctx.Length - 4, 12 do
-		ctx.Part({ Name = "Beam", Size = Vector3.new(w + 2, 1.4, 1.4), CFrame = CFrame.new(o + Vector3.new(0, 13.5, z)), Color = ATC.Beam, Material = Enum.Material.Wood, CanCollide = false })
+		ctx.Part({ Name = "Beam", Size = Vector3.new(w + 2, 1.4, 1.4), CFrame = CFrame.new(o + Vector3.new(0, beamY, z)), Color = ATC.Beam, Material = Enum.Material.Wood, CanCollide = false })
 		for _, side in { -1, 1 } do
 			-- telaraña en la esquina viga-pared
 			for k = 0, 2 do
 				ctx.Part({
 					Name = "Web",
 					Size = Vector3.new(0.05, 3.2 - k * 0.8, 0.05),
-					CFrame = CFrame.new(o + Vector3.new(side * (w / 2 - 1.5), 12, z)) * CFrame.Angles(0, 0, math.rad(side * (30 + k * 25))),
+					CFrame = CFrame.new(o + Vector3.new(side * (w / 2 - 1.5), beamY - 1.5, z)) * CFrame.Angles(0, 0, math.rad(side * (30 + k * 25))),
 					Color = ATC.Web,
 					Material = Enum.Material.Neon,
 					Transparency = 0.4,
@@ -1533,7 +1543,7 @@ function Attic.Decorate(ctx)
 	-- Ventanas redondas con luz de luna
 	for _, side in { -1, 1 } do
 		for _, frac in { 0.3, 0.75 } do
-			local pos = o + Vector3.new(side * (w / 2 - 0.2), 8, ctx.ZStart + ctx.Length * frac)
+			local pos = o + Vector3.new(side * (w / 2 - 0.2), 14, ctx.ZStart + ctx.Length * frac)
 			local win = ctx.Part({ Name = "MoonWindow", Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.3, 5, 5), CFrame = CFrame.new(pos), Color = ATC.Moon, Material = Enum.Material.Neon, Transparency = 0.2, CanCollide = false })
 			ctx.Part({ Name = "WindowFrame", Size = Vector3.new(0.35, 5, 0.3), CFrame = CFrame.new(pos), Color = ATC.Beam, CanCollide = false })
 			ctx.Part({ Name = "WindowFrame", Size = Vector3.new(0.35, 0.3, 5), CFrame = CFrame.new(pos), Color = ATC.Beam, CanCollide = false })
