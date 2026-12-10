@@ -18,6 +18,7 @@ local rng = Random.new()
 local chases: { [Player]: any } = {}
 local notify: (Player, string, any?) -> () = function() end
 local Formulas = require(Shared.Formulas)
+local Nightmares = require(Shared.Config.Nightmares)
 local safeLineZ: number? = nil
 local effect: (Player, string, any?) -> () = function() end
 
@@ -55,6 +56,70 @@ local function attachToHead(model: Model, character: Model): boolean
 	w.Parent = primary
 	model.Parent = character
 	return true
+end
+
+-- Al despertar: "rugido" (crece y regresa), "!" rojo, ojos que alumbran y estela de partículas
+local function wakeUp(nightmare: Model, nightmareId: string)
+	local primary = nightmare.PrimaryPart
+	if not primary then
+		return
+	end
+	local def = Nightmares[nightmareId]
+	local eyeColor = def and def.EyeColor or Color3.fromRGB(255, 60, 60)
+	local anim = GameConfig.Chase.Animation
+
+	local light = Instance.new("PointLight")
+	light.Color = eyeColor
+	light.Range = 18
+	light.Brightness = 2
+	light.Parent = primary
+
+	local trail = Instance.new("ParticleEmitter")
+	trail.Color = ColorSequence.new(eyeColor)
+	trail.LightEmission = 0.8
+	trail.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1.2), NumberSequenceKeypoint.new(1, 0) })
+	trail.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.2), NumberSequenceKeypoint.new(1, 1) })
+	trail.Lifetime = NumberRange.new(0.5, 0.9)
+	trail.Rate = 35
+	trail.Speed = NumberRange.new(1, 3)
+	trail.SpreadAngle = Vector2.new(180, 180)
+	trail.Parent = primary
+
+	local alert = Instance.new("BillboardGui")
+	alert.Name = "Alert"
+	alert.Size = UDim2.fromScale(3, 3)
+	alert.StudsOffset = Vector3.new(0, primary.Size.Y / 2 + 5, 0)
+	alert.AlwaysOnTop = true
+	alert.LightInfluence = 0
+	local text = Instance.new("TextLabel")
+	text.BackgroundTransparency = 1
+	text.Size = UDim2.fromScale(1, 1)
+	text.Font = Enum.Font.FredokaOne
+	text.TextScaled = true
+	text.Text = "!"
+	text.TextColor3 = Color3.fromRGB(255, 60, 60)
+	text.TextStrokeTransparency = 0
+	text.Parent = alert
+	alert.Adornee = primary
+	alert.Parent = primary
+
+	-- Rugido: crece rápido y regresa
+	task.spawn(function()
+		local base = nightmare:GetScale() -- los modelos generados ya vienen escalados
+		local steps = 8
+		for i = 1, steps do
+			if not nightmare.Parent then
+				return
+			end
+			local t = i / steps
+			local scale = 1 + math.sin(t * math.pi) * (anim.RoarScale - 1)
+			nightmare:ScaleTo(base * scale)
+			task.wait(anim.RoarSeconds / steps)
+		end
+		if nightmare.Parent then
+			nightmare:ScaleTo(base)
+		end
+	end)
 end
 
 local function removeNightmare(chase)
@@ -207,13 +272,15 @@ local function step(dt: number)
 		if not chase.Awake then
 			if elapsed >= chase.World.WakeDelay then
 				chase.Awake = true
+				chase.Pos = nightmare:GetPivot().Position
+				wakeUp(nightmare, chase.World.NightmareId)
 				notify(player, "notify.wake", { nightmare = "nightmare." .. chase.World.NightmareId })
 			else
 				continue
 			end
 		end
 
-		local current = nightmare:GetPivot().Position
+		local current = chase.Pos or nightmare:GetPivot().Position
 		local targetZ = root.Position.Z
 		if safeLineZ then
 			-- nunca pasa de la línea roja
@@ -224,9 +291,19 @@ local function step(dt: number)
 		local distance = offset.Magnitude
 		local move = chase.World.NightmareSpeed * dt
 		local nextPos = if distance <= move then target else current + offset.Unit * move
+		chase.Pos = nextPos
 		if distance > 0.05 then
-			nightmare:PivotTo(CFrame.lookAt(nextPos, target + Vector3.new(0, 0, 0.001)))
+			chase.Facing = CFrame.lookAt(nextPos, target + Vector3.new(0, 0, 0.001))
 		end
+		-- Animación al correr: saltitos, inclinado hacia adelante y meneándose
+		local anim = GameConfig.Chase.Animation
+		local phase = now * anim.HopSpeed
+		local hop = math.abs(math.sin(phase)) * anim.HopHeight
+		local facing = chase.Facing or CFrame.new(nextPos)
+		nightmare:PivotTo(
+			CFrame.new(nextPos + Vector3.new(0, hop, 0)) * facing.Rotation
+				* CFrame.Angles(math.rad(-anim.LeanDegrees), 0, math.sin(phase) * math.rad(anim.WobbleDegrees))
+		)
 
 		local flat = Vector3.new(root.Position.X - nextPos.X, 0, root.Position.Z - nextPos.Z)
 		local reach = GameConfig.Chase.CatchRadius + (nightmare.PrimaryPart :: BasePart).Size.X / 2

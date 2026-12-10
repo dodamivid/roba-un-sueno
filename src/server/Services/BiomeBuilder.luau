@@ -1231,7 +1231,118 @@ local function starfish(ctx, base: Vector3)
 	end
 end
 
+-- Algas gigantes ondulando (bosque de kelp)
+local function giantKelp(ctx, base: Vector3)
+	local rng = ctx.Rng
+	local segs = rng:NextInteger(9, 15)
+	local color = if rng:NextNumber() < 0.5 then OCN.Algae else Color3.fromRGB(60, 200, 255)
+	local pos = base
+	for i = 1, segs do
+		local sway = math.sin(i * 0.6) * 0.5
+		local seg = Vector3.new(sway, 1.5, sway * 0.4)
+		ctx.Part({ Name = "Kelp", Size = Vector3.new(0.7, 1.7, 0.25), CFrame = CFrame.lookAt(pos + seg / 2, pos + seg) * CFrame.Angles(math.rad(-90), 0, 0), Color = color, Material = Enum.Material.Neon, Transparency = 0.2, CanCollide = false })
+		if i % 3 == 0 then
+			ball(ctx, "KelpBulb", 0.6, pos + seg, Color3.fromRGB(255, 240, 150), { Material = Enum.Material.Neon, CanCollide = false })
+		end
+		pos += seg
+	end
+end
+
+-- Arco de coral que pasa por encima del camino
+local function coralArch(ctx, zPos: number)
+	local o = ctx.Origin
+	local color = pick(ctx.Rng, OCN.Coral)
+	local radius = 15
+	local segments = 16
+	for i = 0, segments - 1 do
+		local a0, a1 = i / segments * math.pi, (i + 1) / segments * math.pi
+		local p0 = Vector3.new(math.cos(a0) * radius, math.sin(a0) * radius, 0)
+		local p1 = Vector3.new(math.cos(a1) * radius, math.sin(a1) * radius, 0)
+		local mid = (p0 + p1) / 2
+		ctx.Part({ Name = "CoralArch", Size = Vector3.new(1.6, 1.6, (p1 - p0).Magnitude + 0.4), CFrame = CFrame.lookAt(o + Vector3.new(0, 0, zPos) + mid, o + Vector3.new(0, 0, zPos) + p1), Color = color, Material = Enum.Material.Neon, Transparency = 0.1, CanCollide = false })
+		if i % 3 == 1 then
+			ball(ctx, "ArchPolyp", 1.6, o + Vector3.new(0, 0, zPos) + mid + Vector3.new(0, 0.8, 0), Color3.new(1, 1, 1):Lerp(color, 0.5), { Material = Enum.Material.Neon, CanCollide = false })
+		end
+	end
+	pointLight(ctx.Part({ Name = "ArchGlow", Size = Vector3.one * 0.2, CFrame = CFrame.new(o + Vector3.new(0, radius, zPos)), Transparency = 1, CanCollide = false }), color, 26, 1.4)
+end
+
+-- Cardumen de pececitos brillantes
+local function fishSchool(ctx, center: Vector3)
+	local rng = ctx.Rng
+	local color = pick(rng, { Color3.fromRGB(255, 200, 80), Color3.fromRGB(120, 230, 255), Color3.fromRGB(255, 130, 200) })
+	local yaw = rng:NextNumber(0, math.pi * 2)
+	for _ = 1, rng:NextInteger(8, 14) do
+		local p = center + Vector3.new(rng:NextNumber(-4, 4), rng:NextNumber(-2, 2), rng:NextNumber(-4, 4))
+		local cf = CFrame.new(p) * CFrame.Angles(0, yaw, 0)
+		ctx.Part({ Name = "Fish", Shape = Enum.PartType.Ball, Size = Vector3.one * 0.7, CFrame = cf, Color = color, Material = Enum.Material.Neon, CanCollide = false })
+		ctx.Part({ Name = "FishTail", Size = Vector3.new(0.1, 0.5, 0.5), CFrame = cf * CFrame.new(0, 0, 0.5) * CFrame.Angles(math.rad(45), 0, 0), Color = color, Material = Enum.Material.Neon, CanCollide = false })
+	end
+end
+
+local function mantaRay(ctx, center: Vector3)
+	local rng = ctx.Rng
+	local cf = CFrame.new(center) * CFrame.Angles(rng:NextNumber(-0.15, 0.15), rng:NextNumber(0, math.pi * 2), rng:NextNumber(-0.2, 0.2))
+	local color = Color3.fromRGB(70, 60, 140)
+	ctx.Part({ Name = "MantaBody", Size = Vector3.new(6, 0.4, 6), CFrame = cf * CFrame.Angles(0, math.rad(45), 0), Color = color, CanCollide = false })
+	ctx.Part({ Name = "MantaTail", Size = Vector3.new(0.2, 0.2, 5), CFrame = cf * CFrame.new(0, 0, 6), Color = color, CanCollide = false })
+	for _, x in { -1.6, 1.6 } do
+		ctx.Part({ Name = "MantaSpot", Shape = Enum.PartType.Ball, Size = Vector3.one * 0.6, CFrame = cf * CFrame.new(x, 0.25, 0.5), Color = Color3.fromRGB(120, 230, 255), Material = Enum.Material.Neon, CanCollide = false })
+	end
+end
+
+local function anemone(ctx, base: Vector3)
+	local rng = ctx.Rng
+	local color = pick(rng, OCN.Coral)
+	ball(ctx, "AnemoneBase", 2.2, base + Vector3.new(0, 0.6, 0), color:Lerp(Color3.new(0, 0, 0), 0.3), { CanCollide = true })
+	for i = 1, 12 do
+		local a = i / 12 * math.pi * 2
+		ctx.Part({ Name = "Tentacle", Size = Vector3.new(0.25, 1.8, 0.25), CFrame = CFrame.new(base + Vector3.new(0, 1.4, 0)) * CFrame.Angles(0, a, math.rad(30)) * CFrame.new(0, 0.9, 0), Color = color, Material = Enum.Material.Neon, CanCollide = false })
+	end
+end
+
+local function sunkenShip(ctx, base: Vector3)
+	local rng = ctx.Rng
+	local wood = Color3.fromRGB(90, 70, 60)
+	local root = CFrame.new(base) * CFrame.Angles(0, rng:NextNumber(-0.4, 0.4), math.rad(rng:NextNumber(10, 20)))
+	ctx.Part({ Name = "Hull", Size = Vector3.new(6, 4, 14), CFrame = root * CFrame.new(0, 1.5, 0), Color = wood, Material = Enum.Material.WoodPlanks, CanCollide = true })
+	ctx.Part({ Name = "Bow", Size = Vector3.new(4, 3.6, 4), CFrame = root * CFrame.new(0, 1.8, -8) * CFrame.Angles(0, math.rad(45), 0), Color = wood, Material = Enum.Material.WoodPlanks, CanCollide = false })
+	ctx.Part({ Name = "Mast", Size = Vector3.new(0.8, 12, 0.8), CFrame = root * CFrame.new(0, 8, 0) * CFrame.Angles(math.rad(-15), 0, 0), Color = wood, Material = Enum.Material.Wood, CanCollide = false })
+	ctx.Part({ Name = "TornSail", Size = Vector3.new(5, 4, 0.1), CFrame = root * CFrame.new(0, 10, 0.5) * CFrame.Angles(math.rad(-15), 0, math.rad(8)), Color = Color3.fromRGB(200, 190, 170), Material = Enum.Material.Fabric, Transparency = 0.2, CanCollide = false })
+	local lamp = ball(ctx, "ShipLantern", 0.9, (root * CFrame.new(2.4, 3.8, -4)).Position, Color3.fromRGB(255, 210, 120), { Material = Enum.Material.Neon, CanCollide = false })
+	pointLight(lamp, Color3.fromRGB(255, 210, 120), 14, 1.2)
+end
+
+local function treasure(ctx, base: Vector3)
+	local root = CFrame.new(base) * CFrame.Angles(0, ctx.Rng:NextNumber(0, math.pi * 2), 0)
+	ctx.Part({ Name = "Chest", Size = Vector3.new(3, 1.8, 2), CFrame = root * CFrame.new(0, 0.9, 0), Color = Color3.fromRGB(120, 80, 45), Material = Enum.Material.Wood, CanCollide = true })
+	ctx.Part({ Name = "ChestLid", Size = Vector3.new(3, 0.4, 2), CFrame = root * CFrame.new(0, 2, 0.9) * CFrame.Angles(math.rad(-60), 0, 0), Color = Color3.fromRGB(120, 80, 45), Material = Enum.Material.Wood, CanCollide = false })
+	local gold = ctx.Part({ Name = "Gold", Size = Vector3.new(2.6, 0.5, 1.6), CFrame = root * CFrame.new(0, 1.85, 0), Color = Color3.fromRGB(255, 200, 60), Material = Enum.Material.Neon, CanCollide = false })
+	pointLight(gold, Color3.fromRGB(255, 200, 60), 10, 1)
+end
+
+-- Rayos de luz que bajan desde arriba
+local function lightRays(ctx)
+	local o, rng = ctx.Origin, ctx.Rng
+	for z = ctx.ZStart + 10, ctx.ZStart + ctx.Length - 10, 22 do
+		local x = rng:NextNumber(-ctx.Width / 3, ctx.Width / 3)
+		ctx.Part({ Name = "LightRay", Size = Vector3.new(5, 40, 5), CFrame = CFrame.new(o + Vector3.new(x, 20, z)) * CFrame.Angles(0, 0, math.rad(rng:NextNumber(-12, 12))), Color = Color3.fromRGB(170, 220, 255), Material = Enum.Material.Neon, Transparency = 0.9, CanCollide = false })
+	end
+end
+
 function Ocean.Decorate(ctx)
+	lightRays(ctx)
+	for z = ctx.ZStart + 25, ctx.ZStart + ctx.Length - 45, 40 do
+		coralArch(ctx, z)
+	end
+	scatter(ctx, {
+		{ Fn = giantKelp, Size = 3, Weight = 4 },
+		{ Fn = anemone, Size = 4, Weight = 3 },
+		{ Fn = fishSchool, Size = 9, Weight = 3, Height = { 5, 16 } },
+		{ Fn = mantaRay, Size = 7, Weight = 2, Height = { 12, 24 } },
+		{ Fn = sunkenShip, Size = 14, Weight = 1, MinX = 26 },
+		{ Fn = treasure, Size = 4, Weight = 2 },
+	}, 45)
 	local o, rng = ctx.Origin, ctx.Rng
 	if ctx.Floor then
 		ctx.Floor.Color = OCN.Sand

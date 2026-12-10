@@ -81,7 +81,7 @@ return {
 			Style = "Ocean",
 			Floor = Color3.fromRGB(20, 40, 90),
 			Props = { Color3.fromRGB(80, 160, 255), Color3.fromRGB(255, 255, 200), Color3.fromRGB(150, 90, 255) },
-			PropCount = 65,
+			PropCount = 70,
 		},
 	},
 	{

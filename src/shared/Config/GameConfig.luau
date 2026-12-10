@@ -101,6 +101,17 @@ return {
 		KnockbackForce = 70, -- empuje horizontal
 		KnockbackUp = 40, -- empuje hacia arriba
 		KnockbackSeconds = 1.6, -- tiempo tirado en el piso
+		-- Cómo se mueve la pesadilla al perseguirte
+		Animation = {
+			HopSpeed = 9, -- qué tan rápido da saltitos
+			HopHeight = 1.4, -- altura de los saltitos
+			LeanDegrees = 12, -- inclinación hacia adelante
+			WobbleDegrees = 8, -- meneo de lado a lado
+			RoarScale = 1.3, -- cuánto crece al despertar
+			RoarSeconds = 0.45,
+			ShakeSeconds = 0.5, -- temblor de cámara al despertar (cliente)
+			ShakeStrength = 0.6,
+		},
 	},
 
 	Layout = {
