@@ -163,6 +163,18 @@ return {
 		TrailMinSpeed = 15,
 	},
 
+	-- Cómo acomodar los modelos generados de la tienda (Assets.Items / Assets.Pillows).
+	-- Thin = hacia dónde va su lado más delgado, Long = hacia dónde su lado más largo
+	-- (X = a lo ancho, Y = arriba, Z = hacia el cuarto). Yaw = giro extra en grados para afinar.
+	ItemFit = {
+		KingSizeBed = { Yaw = 180 },
+		DreamCatcher = { Thin = "Z", Long = "Y" }, -- colgado, de frente
+		SleepMask = { Thin = "Z", Long = "X" }, -- sobre los ojos
+		WarmMilk = {},
+		Pillow = { Thin = "Y", Long = "X" }, -- acostada, a lo ancho de la cama
+		PillowYaw = { Feather = 0, Cloud = 0, Star = 0 },
+	},
+
 	-- Sueño profundo: entre más tiempo duermes sin levantarte, más ganas
 	DeepSleep = {
 		MaxMult = 2, -- llega a x2 ...

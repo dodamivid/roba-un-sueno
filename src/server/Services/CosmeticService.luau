@@ -10,6 +10,8 @@ local Cosmetics = require(Shared.Config.Cosmetics)
 local Products = require(Shared.Config.Products)
 
 local DataService = require(script.Parent.DataService)
+local ModelFit = require(script.Parent.ModelFit)
+local GameConfig = require(Shared.Config.GameConfig)
 local PlotService = require(script.Parent.PlotService)
 local RebirthService = require(script.Parent.RebirthService)
 
@@ -67,17 +69,11 @@ local function buildPillow(id: string, at: CFrame): Model
 			end
 		end
 		clone.Parent = model
-		-- Escala: el lado más largo mide 5.5 (ancho de la cama 7.5).
-		-- Posición: por la caja del modelo (el pivote de los modelos generados suele estar chueco),
-		-- apoyada sobre el colchón.
-		local _, size = model:GetBoundingBox()
-		local longest = math.max(size.X, size.Y, size.Z, 0.01)
-		model:ScaleTo(model:GetScale() * 5.5 / longest)
-		model:PivotTo(at)
-		local box, boxSize = model:GetBoundingBox()
-		local bottom = box.Position - Vector3.new(0, boxSize.Y / 2, 0)
-		local target = at.Position - Vector3.new(0, 0.4, 0) -- base de la almohada normal
-		model:PivotTo(model:GetPivot() + (target - bottom))
+		-- Acostada (lo más delgado hacia arriba), a lo ancho de la cama, lado largo = 5.5,
+		-- apoyada sobre el colchón (base de la almohada normal).
+		local rule = table.clone(GameConfig.ItemFit.Pillow)
+		rule.Yaw = GameConfig.ItemFit.PillowYaw[id] or 0
+		ModelFit.fit(model, at - Vector3.new(0, 0.4, 0), 5.5, rule, "bottom")
 		return model
 	end
 

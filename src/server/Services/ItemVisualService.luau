@@ -10,6 +10,8 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local DataService = require(script.Parent.DataService)
 local PlotService = require(script.Parent.PlotService)
+local ModelFit = require(script.Parent.ModelFit)
+local GameConfig = require(ReplicatedStorage:WaitForChild("Shared").Config.GameConfig)
 local CosmeticService = require(script.Parent.CosmeticService)
 
 local ItemVisualService = {}
@@ -37,17 +39,8 @@ local function piece(parent: Instance, props): Part
 	return p
 end
 
--- Mueve el modelo para que su caja (no su pivote, que en los modelos generados suele estar
--- en cualquier lado) quede centrada en `at`; con anchor "bottom" apoya la base en `at`.
-local function placeBox(model: Model, at: CFrame, anchor: string?)
-	model:PivotTo(at)
-	local box, size = model:GetBoundingBox()
-	local target = at.Position
-	local current = if anchor == "bottom" then box.Position - Vector3.new(0, size.Y / 2, 0) else box.Position
-	model:PivotTo(model:GetPivot() + (target - current))
-end
-
--- Modelo de Assets.Items.<name> escalado para que su lado más largo mida `size`
+-- Modelo de Assets.Items.<name>: escalado (lado más largo = `size`), girado según
+-- GameConfig.ItemFit[name] y colocado por su caja en `at` (centro o base).
 local function override(name: string, size: number, at: CFrame, anchor: string?): Model?
 	local assets = ReplicatedStorage:FindFirstChild("Assets")
 	local items = assets and assets:FindFirstChild("Items")
@@ -70,10 +63,7 @@ local function override(name: string, size: number, at: CFrame, anchor: string?)
 			d.CastShadow = false
 		end
 	end
-	local _, box = model:GetBoundingBox()
-	local longest = math.max(box.X, box.Y, box.Z, 0.01)
-	model:ScaleTo(model:GetScale() * size / longest)
-	placeBox(model, at, anchor)
+	ModelFit.fit(model, at, size, GameConfig.ItemFit[name], anchor)
 	return model
 end
 
