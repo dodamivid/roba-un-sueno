@@ -8,11 +8,11 @@ return {
 		ExtraJars = { Id = 0, Kind = "ExtraJarSlots", Value = 4, Icon = "🫙", Image = 86699621510506, Color = Color3.fromRGB(120, 200, 255) },
 		VIP = { Id = 0, Kind = "ZzzMultiplier", Value = 1.5, Icon = "💎", Image = 123545386282629, Color = Color3.fromRGB(190, 120, 255) },
 		SuperRebirth = { Id = 0, Kind = "RebirthMultiplier", Value = 2, Icon = "🔁", Image = 0, Color = Color3.fromRGB(255, 120, 200) },
-		SleepMask = { Id = 0, Kind = "DeepSleep", Value = 1, Icon = "😴", Image = 0, Color = Color3.fromRGB(255, 150, 200) },
+		SleepMask = { Id = 0, Kind = "DeepSleep", Value = 1, Icon = "😴", Image = 73375208943232, Color = Color3.fromRGB(255, 150, 200) },
 		-- Estos dan una almohada/estela (se muestran en sus pestañas, no en "Tienda")
-		StarPillow = { Id = 0, Kind = "Cosmetic", Item = "Pillow.Star", Icon = "⭐", Image = 0, Color = Color3.fromRGB(255, 210, 80) },
-		RainbowTrail = { Id = 0, Kind = "Cosmetic", Item = "Trail.Rainbow", Icon = "🌈", Image = 0, Color = Color3.fromRGB(255, 140, 200) },
-		GalaxyTrail = { Id = 0, Kind = "Cosmetic", Item = "Trail.Galaxy", Icon = "🌌", Image = 0, Color = Color3.fromRGB(110, 80, 220) },
+		StarPillow = { Id = 0, Kind = "Cosmetic", Item = "Pillow.Star", Icon = "⭐", Image = 93044530185527, Color = Color3.fromRGB(255, 210, 80) },
+		RainbowTrail = { Id = 0, Kind = "Cosmetic", Item = "Trail.Rainbow", Icon = "🌈", Image = 120059945110908, Color = Color3.fromRGB(255, 140, 200) },
+		GalaxyTrail = { Id = 0, Kind = "Cosmetic", Item = "Trail.Galaxy", Icon = "🌌", Image = 122331882266856, Color = Color3.fromRGB(110, 80, 220) },
 	},
 
 	DevProducts = {
