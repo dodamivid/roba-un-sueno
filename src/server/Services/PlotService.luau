@@ -105,6 +105,16 @@ function PlotService.refresh(player: Player)
 	end
 end
 
+-- Dónde aparece el jugador dentro de su cuarto
+function PlotService.homeCFrame(player: Player): CFrame?
+	local plot = PlotService.getPlot(player)
+	if not plot then
+		return nil
+	end
+	local pos = plot.Center + Vector3.new(0, 4, GameConfig.Layout.PlotSize.Z / 2 - 6)
+	return CFrame.lookAt(pos, pos + Vector3.new(0, 0, 1))
+end
+
 local function teleportHome(player: Player, character: Model)
 	local plot = PlotService.getPlot(player)
 	if not plot then

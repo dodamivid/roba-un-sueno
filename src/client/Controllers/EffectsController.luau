@@ -65,6 +65,48 @@ end
 
 EffectsController.knockback = knockback
 
+-- Te atraparon: después de volar un poco, fundido a negro y apareces en tu cuarto
+local fadeGui: ScreenGui? = nil
+local function sendHome(data)
+	local TweenService = game:GetService("TweenService")
+	if not fadeGui then
+		local gui = Instance.new("ScreenGui")
+		gui.Name = "Fade"
+		gui.IgnoreGuiInset = true
+		gui.ResetOnSpawn = false
+		gui.DisplayOrder = 100
+		local frame = Instance.new("Frame")
+		frame.Name = "Black"
+		frame.Size = UDim2.fromScale(1, 1)
+		frame.BackgroundColor3 = Color3.new(0, 0, 0)
+		frame.BackgroundTransparency = 1
+		frame.BorderSizePixel = 0
+		frame.Parent = gui
+		gui.Parent = player:WaitForChild("PlayerGui")
+		fadeGui = gui
+	end
+	local black = (fadeGui :: ScreenGui).Black :: Frame
+	local fade = data.Fade or 0.35
+	task.wait(data.Delay or 0.9)
+	local fadeIn = TweenService:Create(black, TweenInfo.new(fade), { BackgroundTransparency = 0 })
+	fadeIn:Play()
+	fadeIn.Completed:Wait()
+
+	knockedUntil = 0 -- cancela el "levantarse" pendiente del golpe
+	local character = player.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	if root and humanoid then
+		humanoid.PlatformStand = false
+		root.AssemblyLinearVelocity = Vector3.zero
+		root.AssemblyAngularVelocity = Vector3.zero
+		character:PivotTo(data.CFrame)
+		humanoid:ChangeState(Enum.HumanoidStateType.GettingUp)
+	end
+	task.wait(0.25)
+	TweenService:Create(black, TweenInfo.new(fade * 1.5), { BackgroundTransparency = 1 }):Play()
+end
+
 function EffectsController.init()
 	local notifyRemote = Remotes.get("Notify") :: RemoteEvent
 	notifyRemote.OnClientEvent:Connect(function(key: string)
@@ -78,6 +120,8 @@ function EffectsController.init()
 	effectRemote.OnClientEvent:Connect(function(name: string, data)
 		if name == "Knockback" and typeof(data) == "Vector3" then
 			knockback(data)
+		elseif name == "SendHome" and type(data) == "table" and typeof(data.CFrame) == "CFrame" then
+			task.spawn(sendHome, data)
 		end
 	end)
 end

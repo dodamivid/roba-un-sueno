@@ -154,7 +154,7 @@ local function updateIdleVisibility()
 	for _, model in CollectionService:GetTagged("Bob") do
 		local worldId = model:GetAttribute("IdleWorldId")
 		if worldId then
-			local hidden = worldId == carryingWorld
+			local hidden = worldId == carryingWorld or worldId == player:GetAttribute("ChasedWorld")
 			for _, d in model:GetDescendants() do
 				if d:IsA("BasePart") then
 					d.LocalTransparencyModifier = if hidden then 1 else 0
@@ -223,6 +223,7 @@ local function initNest()
 	updateSpeedChecks()
 
 	player:GetAttributeChangedSignal("Carrying"):Connect(updateIdleVisibility)
+	player:GetAttributeChangedSignal("ChasedWorld"):Connect(updateIdleVisibility)
 	updateIdleVisibility()
 
 	RunService.RenderStepped:Connect(function()

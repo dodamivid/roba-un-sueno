@@ -926,7 +926,22 @@ local function scatter(ctx, kinds, count: number)
 	end
 end
 
+-- Roblox sólo dibuja cierta cantidad de luces cerca de la cámara; si hay demasiadas,
+-- se prenden y apagan al moverte (el "parpadeo" del entorno). Por eso dejamos una luz
+-- como máximo cada LIGHT_SPACING studs; el neón sigue brillando sin necesidad de luz.
+local LIGHT_SPACING = 22
+local placedLights: { Vector3 } = {}
+
 local function pointLight(parent: Instance, color: Color3, range: number, brightness: number)
+	if parent:IsA("BasePart") then
+		local pos = parent.Position
+		for _, other in placedLights do
+			if (other - pos).Magnitude < LIGHT_SPACING then
+				return nil
+			end
+		end
+		table.insert(placedLights, pos)
+	end
 	local light = Instance.new("PointLight")
 	light.Color = color
 	light.Range = range

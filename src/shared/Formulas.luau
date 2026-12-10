@@ -93,7 +93,10 @@ function Formulas.recommendedSpeed(worldIndex: number): number
 	local reach = GameConfig.Chase.CatchRadius + halfWidth
 	local distance = stage.Stages[worldIndex].NestZ - stage.SafeLineZ
 	local vn = world.NightmareSpeed
-	local denominator = distance + vn * world.WakeDelay - reach
+	-- La aceleración inicial equivale a despertar un poco más tarde: RampSeconds*(1-RampStart)/2
+	local chase = GameConfig.Chase
+	local rampLag = (chase.RampSeconds or 0) * (1 - (chase.RampStart or 1)) / 2
+	local denominator = distance + vn * (world.WakeDelay + rampLag) - reach
 	local minWalk = if denominator > 0 then distance * vn / denominator else vn
 	local needed = minWalk * GameConfig.Nest.RecommendedMargin - GameConfig.Player.BaseWalkSpeed
 	return math.max(0, math.ceil(needed))

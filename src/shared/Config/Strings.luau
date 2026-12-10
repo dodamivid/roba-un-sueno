@@ -63,7 +63,9 @@ return {
 		["plot.free"] = "Free room",
 
 		["notify.notEnough"] = "Not enough Zzz!",
-		["notify.caught"] = "{nightmare} took your dream back!",
+		["notify.caught"] = "{nightmare} caught you! Back to your room...",
+		["notify.spotted"] = "👁 {nightmare} saw you! RUN!",
+		["notify.ambushed"] = "Escape the nightmare first!",
 		["notify.deposited"] = "You stole a {rarity} {dream}!",
 		["notify.jarsFull"] = "Your jars are full! Sell a dream or buy more jars.",
 		["notify.worldLocked"] = "Unlock this world in the Shop first.",
@@ -210,7 +212,9 @@ return {
 		["plot.free"] = "Cuarto libre",
 
 		["notify.notEnough"] = "¡No tienes suficientes Zzz!",
-		["notify.caught"] = "¡{nightmare} te quitó el sueño!",
+		["notify.caught"] = "¡{nightmare} te atrapó! De vuelta a tu cuarto...",
+		["notify.spotted"] = "👁 ¡{nightmare} te vio! ¡CORRE!",
+		["notify.ambushed"] = "¡Primero escapa de la pesadilla!",
 		["notify.deposited"] = "¡Robaste un {dream} {rarity}!",
 		["notify.jarsFull"] = "¡Tus frascos están llenos! Vende un sueño o compra más frascos.",
 		["notify.worldLocked"] = "Primero desbloquea este mundo en la Tienda.",

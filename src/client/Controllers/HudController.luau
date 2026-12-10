@@ -269,6 +269,7 @@ end
 local NOTIFY_COLORS = {
 	["notify.caught"] = Color3.fromRGB(255, 110, 110),
 	["notify.wake"] = Color3.fromRGB(255, 150, 80),
+	["notify.spotted"] = Color3.fromRGB(255, 90, 90),
 	["notify.notEnough"] = Color3.fromRGB(255, 110, 110),
 	["notify.jarsFull"] = Color3.fromRGB(255, 200, 90),
 	["notify.deposited"] = Color3.fromRGB(120, 255, 170),

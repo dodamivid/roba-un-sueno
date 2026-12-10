@@ -145,6 +145,19 @@ local function endChase(player: Player)
 	end
 	if player.Parent then
 		setCarryingAttr(player, nil)
+		player:SetAttribute("ChasedWorld", nil)
+	end
+end
+
+-- Te atraparon: el cliente hace fundido a negro y te lleva a tu cuarto
+local function sendHome(player: Player)
+	local chaseCfg = GameConfig.Chase
+	if not chaseCfg.SendHome then
+		return
+	end
+	local home = PlotService.homeCFrame(player)
+	if home then
+		effect(player, "SendHome", { CFrame = home, Delay = chaseCfg.SendHomeDelay, Fade = chaseCfg.FadeSeconds })
 	end
 end
 
@@ -158,6 +171,10 @@ local function onSteal(player: Player, worldInfo)
 	local world = worldInfo.Config
 	if session.Carrying then
 		notify(player, "notify.alreadyCarrying")
+		return
+	end
+	if chases[player] then
+		notify(player, "notify.ambushed")
 		return
 	end
 	if not DataService.isUnlocked(player, world.Id) then
@@ -240,41 +257,58 @@ local function step(dt: number)
 		local character = player.Character
 		local root = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
 		local humanoid = character and character:FindFirstChildOfClass("Humanoid")
-		if not (player.Parent and root and humanoid and humanoid.Health > 0 and chase.Model.Parent) then
+		if not (player.Parent and root and humanoid and humanoid.Health > 0 and (chase.Model == nil or chase.Model.Parent)) then
 			endChase(player)
 			continue
 		end
 
 		if PlotService.isAtHome(player, root.Position) then
 			removeNightmare(chase)
-			tryDeposit(player, chase)
+			if chase.Carrying then
+				tryDeposit(player, chase)
+			else
+				endChase(player) -- te perseguía sin sueño: llegar a casa la termina
+			end
 			continue
 		end
 
 		local nightmare = chase.Nightmare
 		if not nightmare then
+			if not chase.Carrying then
+				endChase(player)
+			end
 			continue -- ya escapaste; sólo falta depositar
 		end
 
 		-- Cruzaste la línea roja: la pesadilla se rinde
 		if safeLineZ and root.Position.Z < safeLineZ then
 			removeNightmare(chase)
-			notify(player, "notify.escaped")
+			if chase.Carrying then
+				notify(player, "notify.escaped")
+			else
+				endChase(player)
+			end
 			continue
 		end
 
 		local elapsed = now - chase.StartedAt
 		if elapsed > GameConfig.Chase.MaxChaseSeconds then
 			removeNightmare(chase)
+			if not chase.Carrying then
+				endChase(player)
+			end
 			continue
 		end
 
 		if not chase.Awake then
-			if elapsed >= chase.World.WakeDelay then
+			if elapsed >= (chase.WakeDelay or chase.World.WakeDelay) then
 				chase.Awake = true
+				chase.AwokeAt = now
 				chase.Pos = nightmare:GetPivot().Position
 				wakeUp(nightmare, chase.World.NightmareId)
-				notify(player, "notify.wake", { nightmare = "nightmare." .. chase.World.NightmareId })
+				if chase.Carrying then
+					notify(player, "notify.wake", { nightmare = "nightmare." .. chase.World.NightmareId })
+				end
 			else
 				continue
 			end
@@ -289,7 +323,14 @@ local function step(dt: number)
 		local target = Vector3.new(root.Position.X, chase.NightmareY, targetZ)
 		local offset = target - current
 		local distance = offset.Magnitude
-		local move = chase.World.NightmareSpeed * dt
+		-- Arranca más lenta y acelera hasta su velocidad máxima
+		local chaseCfg = GameConfig.Chase
+		local ramp = 1
+		if (chaseCfg.RampSeconds or 0) > 0 then
+			local t = math.clamp((now - (chase.AwokeAt or now)) / chaseCfg.RampSeconds, 0, 1)
+			ramp = (chaseCfg.RampStart or 1) + (1 - (chaseCfg.RampStart or 1)) * t
+		end
+		local move = chase.World.NightmareSpeed * ramp * dt
 		local nextPos = if distance <= move then target else current + offset.Unit * move
 		chase.Pos = nextPos
 		if distance > 0.05 then
@@ -320,8 +361,99 @@ local function step(dt: number)
 				local push = if flat.Magnitude > 0.01 then flat.Unit else Vector3.new(0, 0, -1)
 				effect(player, "Knockback", push)
 				endChase(player)
+				sendHome(player)
 			end
 		end
+	end
+end
+
+-- La pesadilla te vio sin sueño: despierta y te persigue (si te alcanza, te regresa a tu cuarto)
+local function ambush(player: Player, worldInfo)
+	local character = player.Character
+	local session = DataService.getSession(player)
+	if not (character and session) or session.Carrying or chases[player] then
+		return
+	end
+	local world = worldInfo.Config
+	local nightmare = AssetFactory.makeNightmare(world.NightmareId)
+	local nmSize = (nightmare.PrimaryPart :: BasePart).Size
+	local startPivot = worldInfo.IdlePivot
+		or CFrame.new(worldInfo.NestPosition + Vector3.new(0, nmSize.Y / 2 + GameConfig.Chase.HoverHeight, 4))
+	nightmare:PivotTo(startPivot)
+	nightmare.Parent = worldInfo.Folder
+	player:SetAttribute("ChasedWorld", world.Id) -- el cliente oculta la dormida para no ver dos
+	BedService.stop(player)
+	chases[player] = {
+		World = world,
+		Model = nil,
+		Nightmare = nightmare,
+		NightmareY = startPivot.Position.Y,
+		StartedAt = os.clock(),
+		WakeDelay = GameConfig.Chase.Peek.AmbushWake,
+		Awake = false,
+		Safe = false,
+		Carrying = nil,
+	}
+	notify(player, "notify.spotted", { nightmare = "nightmare." .. world.NightmareId })
+end
+
+local function setSleepLabel(worldInfo, text: string, color: Color3)
+	local model = worldInfo.IdleModel
+	local gui = model and model:FindFirstChild("Sleeping", true)
+	local label = gui and gui:FindFirstChildOfClass("TextLabel")
+	if label then
+		label.Text = text
+		label.TextColor3 = color
+	end
+end
+
+local function setPeekLight(worldInfo, on: boolean)
+	local model = worldInfo.IdleModel
+	local primary = model and model.PrimaryPart
+	if not primary then
+		return
+	end
+	local light = primary:FindFirstChild("PeekLight")
+	if on and not light then
+		local def = Nightmares[worldInfo.Config.NightmareId]
+		light = Instance.new("PointLight")
+		light.Name = "PeekLight"
+		light.Color = def and def.EyeColor or Color3.fromRGB(255, 60, 60)
+		light.Range = 20
+		light.Brightness = 2.5
+		light.Parent = primary
+	elseif not on and light then
+		light:Destroy()
+	end
+end
+
+-- "Ojo abierto": se remueve (aviso "?"), abre el ojo y busca ladrones cerca del nido
+local function peekLoop(worldInfo)
+	local cfg = GameConfig.Chase.Peek
+	local sleepColor = Color3.fromRGB(190, 200, 255)
+	while true do
+		task.wait(rng:NextNumber(cfg.IntervalMin, cfg.IntervalMax))
+		setSleepLabel(worldInfo, "?", Color3.fromRGB(255, 220, 90))
+		task.wait(cfg.StirSeconds)
+		setSleepLabel(worldInfo, "👁", Color3.fromRGB(255, 70, 70))
+		setPeekLight(worldInfo, true)
+		local openUntil = os.clock() + cfg.OpenSeconds
+		while os.clock() < openUntil do
+			for _, player in Players:GetPlayers() do
+				local character = player.Character
+				local root = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
+				local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+				if root and humanoid and humanoid.Health > 0 and not chases[player] then
+					local flat = Vector3.new(root.Position.X - worldInfo.NestPosition.X, 0, root.Position.Z - worldInfo.NestPosition.Z)
+					if flat.Magnitude <= cfg.Radius then
+						ambush(player, worldInfo)
+					end
+				end
+			end
+			task.wait(0.1)
+		end
+		setPeekLight(worldInfo, false)
+		setSleepLabel(worldInfo, "z Z z", sleepColor)
 	end
 end
 
@@ -346,6 +478,15 @@ function StealService.init(map, notifyFn, effectFn)
 			onSteal(player, worldInfo)
 		end)
 		prompt.Parent = worldInfo.Nest
+	end
+
+	local peek = GameConfig.Chase.Peek
+	if peek then
+		for index, worldInfo in map.Worlds do
+			if index >= peek.FromStage then
+				task.spawn(peekLoop, worldInfo)
+			end
+		end
 	end
 
 	RunService.Heartbeat:Connect(step)

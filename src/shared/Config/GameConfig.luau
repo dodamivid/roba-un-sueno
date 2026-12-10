@@ -5,7 +5,7 @@ return {
 
 	Player = {
 		BaseWalkSpeed = 16, -- velocidad con 0 de Energía de Sueño
-		MaxWalkSpeed = 140, -- tope para que no rompa la física
+		MaxWalkSpeed = 150, -- tope para que no rompa la física
 		StartingZzz = 0,
 	},
 
@@ -110,6 +110,24 @@ return {
 		KnockbackForce = 70, -- empuje horizontal
 		KnockbackUp = 40, -- empuje hacia arriba
 		KnockbackSeconds = 1.6, -- tiempo tirado en el piso
+		-- Después del golpe: pantalla negra y regresas a tu cuarto
+		SendHome = true,
+		SendHomeDelay = 0.9, -- segundos volando antes del fundido
+		FadeSeconds = 0.35,
+		-- La pesadilla arranca más lenta y acelera hasta su velocidad máxima
+		RampStart = 0.75, -- 75% de NightmareSpeed al despertar
+		RampSeconds = 2.5, -- tiempo para llegar al 100%
+		-- "Ojo abierto": desde cierta etapa la pesadilla dormida se asoma de vez en cuando.
+		-- Primero se remueve (aviso "?") y luego abre el ojo; si te ve cerca del nido, te persigue.
+		Peek = {
+			FromStage = 6,
+			IntervalMin = 7, -- segundos dormida entre asomadas
+			IntervalMax = 12,
+			StirSeconds = 1.2, -- aviso antes de abrir el ojo
+			OpenSeconds = 1.6, -- tiempo con el ojo abierto
+			Radius = 30, -- distancia al nido a la que te ve
+			AmbushWake = 0.5, -- segundos de rugido antes de perseguirte
+		},
 		-- Cómo se mueve la pesadilla al perseguirte
 		Animation = {
 			HopSpeed = 9, -- qué tan rápido da saltitos
