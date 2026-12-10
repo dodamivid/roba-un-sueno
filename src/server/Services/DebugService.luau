@@ -7,6 +7,11 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local GameConfig = require(Shared.Config.GameConfig)
 
 local DataService = require(script.Parent.DataService)
+local NestService = require(script.Parent.NestService)
+local AssetFactory = require(Shared.AssetFactory)
+local Worlds = require(Shared.Config.Worlds)
+
+local notify: (Player, string, any?) -> () = function() end
 
 local DebugService = {}
 
@@ -44,7 +49,28 @@ function DebugService.addZzz(player: Player)
 	return true
 end
 
-function DebugService.init()
+-- Gira 90° la pesadilla de una etapa (en vivo) y avisa el valor para dejarlo fijo en la config
+function DebugService.rotateNightmare(player: Player, index: any)
+	if not DebugService.isDev(player) or type(index) ~= "number" then
+		return false
+	end
+	local world = Worlds[index]
+	if not world then
+		return false
+	end
+	local id = world.NightmareId
+	local yaw = (AssetFactory.currentYaw(id) + 90) % 360
+	if yaw > 180 then
+		yaw -= 360
+	end
+	AssetFactory.YawOverrides[id] = yaw
+	NestService.rebuildIdle(index)
+	notify(player, "notify.devYaw", { id = id, yaw = yaw })
+	return true
+end
+
+function DebugService.init(notifyFn)
+	notify = notifyFn or notify
 	DataService.Loaded:Connect(function(player)
 		player:SetAttribute("IsDev", DebugService.isDev(player))
 	end)

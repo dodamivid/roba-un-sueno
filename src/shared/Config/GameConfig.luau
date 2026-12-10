@@ -101,7 +101,7 @@ return {
 	},
 
 	Chase = {
-		CatchRadius = 4, -- se suma a la mitad del ancho de la pesadilla
+		CatchRadius = 1.5, -- se suma a la mitad del ancho de la pesadilla
 		DepositRadius = 16, -- distancia al centro de tu cuarto para depositar
 		ReturnSpeed = 45,
 		HoverHeight = 3,
@@ -113,9 +113,9 @@ return {
 		-- Cómo se mueve la pesadilla al perseguirte
 		Animation = {
 			HopSpeed = 9, -- qué tan rápido da saltitos
-			HopHeight = 1.4, -- altura de los saltitos
-			LeanDegrees = 12, -- inclinación hacia adelante
-			WobbleDegrees = 8, -- meneo de lado a lado
+			HopHeight = 1.8, -- altura de los saltitos
+			LeanDegrees = 6, -- inclinación hacia adelante
+			WobbleDegrees = 4, -- meneo de lado a lado
 			RoarScale = 1.3, -- cuánto crece al despertar
 			RoarSeconds = 0.45,
 			ShakeSeconds = 0.5, -- temblor de cámara al despertar (cliente)
@@ -174,11 +174,13 @@ return {
 	-- Mercado de Sueños: puestos de tienda en el lobby, antes de la línea roja (zona segura)
 	ShopZone = {
 		Enabled = true,
-		DistanceBeforeSafeLine = 12, -- qué tan antes de la línea roja quedan los puestos
+		DistanceBeforeSafeLine = 18, -- qué tan antes de la línea roja quedan los puestos
+		Scale = 1.5, -- tamaño de los puestos
 		Stalls = {
 			-- X: posición lateral (el camino central queda libre). Tab: pestaña de la tienda que abre.
-			{ X = -24, Tab = "upgrades", SignKey = "shop.stallUpgrades", Color = Color3.fromRGB(120, 200, 255), Icon = "🛏️" },
-			{ X = 24, Tab = "store", SignKey = "shop.stallStore", Color = Color3.fromRGB(255, 140, 190), Icon = "⭐" },
+			-- Feature: producto cuya imagen flota arriba del puesto (de Products.luau)
+			{ X = -38, Tab = "upgrades", SignKey = "shop.stallUpgrades", Color = Color3.fromRGB(90, 190, 255), Feature = "UpgradeBed" },
+			{ X = 38, Tab = "store", SignKey = "shop.stallStore", Color = Color3.fromRGB(255, 110, 200), Feature = "VIP" },
 		},
 		AwningAlt = Color3.fromRGB(255, 255, 255), -- franjas del toldo
 		Wood = Color3.fromRGB(150, 100, 65),

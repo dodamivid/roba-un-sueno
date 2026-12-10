@@ -11,6 +11,14 @@ local GameConfig = require(Shared.Config.GameConfig)
 
 local AssetFactory = {}
 
+-- Giros temporales puestos desde el panel 🛠 (sólo en esta sesión; para dejarlos fijos van en la config)
+AssetFactory.YawOverrides = {} :: { [string]: number }
+
+function AssetFactory.currentYaw(nightmareId: string): number
+	local def = Nightmares[nightmareId]
+	return AssetFactory.YawOverrides[nightmareId] or (def and def.Yaw) or GameConfig.CustomModelYaw.Nightmares or 0
+end
+
 -- Modelo personalizado (p. ej. generado con /generate del Assistant de Studio):
 -- pon un Model o MeshPart en ReplicatedStorage.Assets.<Dreams|Nightmares>.<Id>.
 -- Se escala solo para caber en targetSize, se envuelve en una hitbox invisible de ese tamaño
@@ -624,7 +632,7 @@ end
 
 function AssetFactory.makeNightmare(nightmareId: string): Model
 	local def = Nightmares[nightmareId]
-	local model = findOverride("Nightmares", nightmareId, def and def.Size or Vector3.new(8, 10, 8), def and def.Yaw)
+	local model = findOverride("Nightmares", nightmareId, def and def.Size or Vector3.new(8, 10, 8), AssetFactory.YawOverrides[nightmareId] or (def and def.Yaw))
 
 	if not model and def and NIGHTMARE_BUILDERS[nightmareId] then
 		model = NIGHTMARE_BUILDERS[nightmareId](def)

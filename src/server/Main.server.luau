@@ -37,7 +37,7 @@ BedService.init(map)
 StealService.init(map, notify, effect)
 EconomyService.init(notify)
 MonetizationService.init(notify)
-DebugService.init()
+DebugService.init(notify)
 DataService.init() -- al final, para que los demás ya escuchen DataService.Loaded
 
 -- Acciones que el cliente puede pedir
@@ -51,6 +51,7 @@ local handlers = {
 	SellAll = EconomyService.sellAll,
 	DebugSetSpeed = DebugService.setSpeed,
 	DebugAddZzz = DebugService.addZzz,
+	DebugRotateNightmare = DebugService.rotateNightmare,
 }
 
 local lastRequest: { [Player]: number } = {}

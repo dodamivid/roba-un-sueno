@@ -75,19 +75,30 @@ local function build()
 		end
 	end)
 
-	-- Atajo: botón por etapa con su velocidad recomendada
+	-- Por etapa: botón que pone su velocidad recomendada + botón ↻ que gira su pesadilla 90°
 	for i, world in Worlds do
 		local rec = Formulas.recommendedSpeed(i)
+		local row = UI.new("Frame", { LayoutOrder = 2 + i, Size = UDim2.new(1, 0, 0, 26), BackgroundTransparency = 1, Parent = panel })
 		local b = UI.button({
-			LayoutOrder = 2 + i,
-			Size = UDim2.new(1, 0, 0, 26),
+			Size = UDim2.new(0.78, -4, 1, 0),
 			Text = string.format("Etapa %d (%s) → %d", i, world.Id, rec),
 			BackgroundColor3 = UI.Theme.PanelLight,
 			MaxTextSize = 16,
-			Parent = panel,
+			Parent = row,
 		})
 		b.Activated:Connect(function()
 			call("DebugSetSpeed", rec)
+		end)
+		local turn = UI.button({
+			Position = UDim2.fromScale(0.78, 0),
+			Size = UDim2.fromScale(0.22, 1),
+			Text = "↻",
+			BackgroundColor3 = Color3.fromRGB(200, 120, 40),
+			MaxTextSize = 18,
+			Parent = row,
+		})
+		turn.Activated:Connect(function()
+			call("DebugRotateNightmare", i)
 		end)
 	end
 

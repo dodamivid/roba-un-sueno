@@ -78,6 +78,7 @@ return {
 		["notify.noPlot"] = "Server is full of rooms, try another server.",
 		["notify.escaped"] = "You escaped! Take it home.",
 		["notify.notHome"] = "Go to your room to sell dreams.",
+		["notify.devYaw"] = "🛠 {id}: Yaw = {yaw}",
 
 		["world.CandyLand"] = "Candy Land",
 		["world.FloatingIslands"] = "Floating Islands",
@@ -224,6 +225,7 @@ return {
 		["notify.noPlot"] = "No hay cuartos libres, prueba otro servidor.",
 		["notify.escaped"] = "¡Escapaste! Llévalo a tu cuarto.",
 		["notify.notHome"] = "Ve a tu cuarto para vender sueños.",
+		["notify.devYaw"] = "🛠 {id}: Yaw = {yaw}",
 
 		["world.CandyLand"] = "Tierra de Dulces",
 		["world.FloatingIslands"] = "Islas Flotantes",

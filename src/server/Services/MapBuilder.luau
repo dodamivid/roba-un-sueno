@@ -296,6 +296,7 @@ local function buildWorld(parent: Instance, index: number, world, zStart: number
 			Color = world.Theme.Props[1],
 			Material = Enum.Material.Neon,
 			CanCollide = false,
+			Transparency = 1, -- sin barra visible: sólo sostiene el letrero
 		})
 	end
 	sign(gate, 4, "ui.stageSign", { n = index, world = "world." .. world.Id }, Color3.new(1, 1, 1), UDim2.fromScale(40, 5))
@@ -408,13 +409,10 @@ local function decorateLobby(map: Instance, totalWidth: number, hallZ: number, f
 		end
 	end
 
-	-- Título del juego flotando sobre el pasillo
-	local titleAnchor = part(map, { Name = "TitleAnchor", Size = Vector3.one, Transparency = 1, CanCollide = false, CFrame = CFrame.new(origin + Vector3.new(0, 17, hallZ)) })
-	local title = sign(titleAnchor, 0, "game.title", nil, Color3.fromRGB(255, 220, 120), UDim2.fromScale(46, 8))
-	title.Parent.MaxDistance = 160
 end
 
--- Mercado de Sueños: puestos con toldo antes de la línea roja; su prompt abre la tienda en una pestaña
+-- Mercado de Sueños: puestos grandes y llamativos antes de la línea roja.
+-- Su prompt abre la tienda en una pestaña; arriba flota la imagen de un producto destacado.
 local function buildShopZone(map: Instance)
 	local cfg = GameConfig.ShopZone
 	if not cfg.Enabled then
@@ -422,80 +420,210 @@ local function buildShopZone(map: Instance)
 	end
 	local origin = Layout.Origin
 	local z = Formulas.stageLayout().SafeLineZ - cfg.DistanceBeforeSafeLine
+	local S = cfg.Scale or 1
 	local folder = Instance.new("Folder")
 	folder.Name = "ShopZone"
 	folder.Parent = map
+
+	local function featureImage(key: string?): number
+		if not key then
+			return 0
+		end
+		local item = Products.GamePasses[key] or Products.DevProducts[key] or Products.UpgradeIcons[key]
+		return item and item.Image or 0
+	end
 
 	for i, stall in cfg.Stalls do
 		local pos = origin + Vector3.new(stall.X, 0, z)
 		-- El frente (-Z local) mira hacia el camino central
 		local root = CFrame.lookAt(pos, Vector3.new(origin.X, pos.Y, pos.Z))
-		local function at(offset: Vector3)
-			return root * CFrame.new(offset)
+		local function at(x: number, y: number, zz: number)
+			return root * CFrame.new(x * S, y * S, zz * S)
+		end
+		local function v(x: number, y: number, zz: number)
+			return Vector3.new(x * S, y * S, zz * S)
 		end
 		local deep = stall.Color:Lerp(Color3.new(0, 0, 0), 0.3)
+		local bright = stall.Color:Lerp(Color3.new(1, 1, 1), 0.3)
 
-		-- Mostrador
-		local counter = part(folder, { Name = "Counter" .. i, Size = Vector3.new(9, 3.2, 3), CFrame = at(Vector3.new(0, 1.6, 0)), Color = cfg.Wood, Material = Enum.Material.Wood })
-		part(folder, { Name = "CounterFront", Size = Vector3.new(9.2, 2.4, 0.3), CFrame = at(Vector3.new(0, 1.4, -1.6)), Color = stall.Color, Material = Enum.Material.SmoothPlastic, CanCollide = false })
-		part(folder, { Name = "CounterTop", Size = Vector3.new(9.6, 0.35, 3.4), CFrame = at(Vector3.new(0, 3.35, 0)), Color = deep, Material = Enum.Material.Wood, CanCollide = false })
+		-- Tarima
+		part(folder, { Name = "StallFloor", Size = v(12, 0.4, 7), CFrame = at(0, 0.2, 0.5), Color = deep, Material = Enum.Material.WoodPlanks })
+		-- Mostrador con frente de color y franja neón
+		local counter = part(folder, { Name = "Counter" .. i, Size = v(10, 3.2, 3), CFrame = at(0, 2, 0), Color = cfg.Wood, Material = Enum.Material.Wood })
+		part(folder, { Name = "CounterFront", Size = v(10.2, 2.4, 0.3), CFrame = at(0, 1.8, -1.6), Color = stall.Color, CanCollide = false })
+		part(folder, { Name = "CounterNeon", Size = v(10.4, 0.25, 0.35), CFrame = at(0, 3.05, -1.62), Color = bright, Material = Enum.Material.Neon, CanCollide = false })
+		part(folder, { Name = "CounterTop", Size = v(10.6, 0.35, 3.4), CFrame = at(0, 3.75, 0), Color = deep, Material = Enum.Material.Wood, CanCollide = false })
 
-		-- Postes y toldo a rayas
-		for _, px in { -4.4, 4.4 } do
-			part(folder, { Name = "StallPole", Size = Vector3.new(0.5, 8, 0.5), CFrame = at(Vector3.new(px, 4, 1.2)), Color = cfg.Wood, Material = Enum.Material.Wood, CanCollide = false })
+		-- Postes con espiral de color y pared trasera
+		for _, px in { -4.9, 4.9 } do
+			part(folder, { Name = "StallPole", Size = v(0.6, 9, 0.6), CFrame = at(px, 4.7, 1.3), Color = cfg.Wood, Material = Enum.Material.Wood, CanCollide = false })
+			for k = 0, 4 do
+				part(folder, { Name = "PoleStripe", Shape = Enum.PartType.Cylinder, Size = v(0.3, 0.75, 0.75), CFrame = at(px, 1.5 + k * 1.8, 1.3) * CFrame.Angles(0, 0, math.rad(90)), Color = bright, Material = Enum.Material.Neon, CanCollide = false })
+			end
 		end
-		part(folder, { Name = "StallBack", Size = Vector3.new(9, 5, 0.4), CFrame = at(Vector3.new(0, 5.6, 1.4)), Color = deep, Material = Enum.Material.WoodPlanks, CanCollide = false })
-		local stripes = 8
+		part(folder, { Name = "StallBack", Size = v(10, 5.5, 0.4), CFrame = at(0, 6.5, 1.5), Color = deep, Material = Enum.Material.WoodPlanks, CanCollide = false })
+
+		-- Toldo a rayas con orilla de ondas
+		local stripes = 9
 		for k = 0, stripes - 1 do
-			local x = -4.5 + (k + 0.5) * (9 / stripes)
-			part(folder, {
-				Name = "Awning",
-				Size = Vector3.new(9 / stripes + 0.02, 0.25, 4.6),
-				CFrame = at(Vector3.new(x, 8.1, -0.6)) * CFrame.Angles(math.rad(18), 0, 0),
-				Color = if k % 2 == 0 then stall.Color else cfg.AwningAlt,
-				CanCollide = false,
-			})
-			-- Orilla con ondas
-			part(folder, {
-				Name = "AwningScallop",
-				Shape = Enum.PartType.Ball,
-				Size = Vector3.one * (9 / stripes),
-				CFrame = at(Vector3.new(x, 7.3, -2.9)),
-				Color = if k % 2 == 0 then stall.Color else cfg.AwningAlt,
-				CanCollide = false,
-			})
+			local x = -5 + (k + 0.5) * (10 / stripes)
+			local col = if k % 2 == 0 then stall.Color else cfg.AwningAlt
+			part(folder, { Name = "Awning", Size = v(10 / stripes + 0.02, 0.25, 5), CFrame = at(x, 9.2, -0.6) * CFrame.Angles(math.rad(18), 0, 0), Color = col, CanCollide = false })
+			part(folder, { Name = "AwningScallop", Shape = Enum.PartType.Ball, Size = v(10 / stripes, 10 / stripes, 10 / stripes), CFrame = at(x, 8.35, -3.1), Color = col, CanCollide = false })
 		end
 
-		-- Vitrina: frascos con sueñitos de colores sobre el mostrador
+		-- Foquitos colgando del toldo
+		for k = 0, 8 do
+			local x = -4.6 + k * 1.15
+			local bulb = part(folder, { Name = "StallBulb", Shape = Enum.PartType.Ball, Size = v(0.5, 0.5, 0.5), CFrame = at(x, 7.6 - math.sin(k / 8 * math.pi) * 0.5, -3.2), Color = GameConfig.Lobby.LightColors[k % #GameConfig.Lobby.LightColors + 1], Material = Enum.Material.Neon, CanCollide = false })
+			if k % 3 == 0 then
+				local l = Instance.new("PointLight")
+				l.Color = bulb.Color
+				l.Range = 10
+				l.Brightness = 1
+				l.Parent = bulb
+			end
+		end
+
+		-- Vitrina: frascos con sueñitos brillando
 		for k = -1, 1 do
-			local jarPos = Vector3.new(k * 2.6, 4.5, 0)
-			part(folder, { Name = "DisplayJar", Shape = Enum.PartType.Cylinder, Size = Vector3.new(2, 1.5, 1.5), CFrame = at(jarPos) * CFrame.Angles(0, 0, math.rad(90)), Color = GameConfig.Colors.Jar, Material = Enum.Material.Glass, Transparency = 0.5, CanCollide = false })
-			part(folder, { Name = "DisplayDream", Shape = Enum.PartType.Ball, Size = Vector3.one * 0.9, CFrame = at(jarPos), Color = GameConfig.Lobby.RoomColors[(i + k) % #GameConfig.Lobby.RoomColors + 1], Material = Enum.Material.Neon, CanCollide = false })
+			local jar = at(k * 2.8, 4.9, 0)
+			part(folder, { Name = "DisplayJar", Shape = Enum.PartType.Cylinder, Size = v(2, 1.5, 1.5), CFrame = jar * CFrame.Angles(0, 0, math.rad(90)), Color = GameConfig.Colors.Jar, Material = Enum.Material.Glass, Transparency = 0.5, CanCollide = false })
+			part(folder, { Name = "DisplayDream", Shape = Enum.PartType.Ball, Size = v(0.9, 0.9, 0.9), CFrame = jar, Color = GameConfig.Lobby.RoomColors[(i + k) % #GameConfig.Lobby.RoomColors + 1], Material = Enum.Material.Neon, CanCollide = false })
 		end
 
-		-- Farolito cálido
-		local lamp = part(folder, { Name = "StallLamp", Shape = Enum.PartType.Ball, Size = Vector3.one * 1.2, CFrame = at(Vector3.new(0, 7.2, -0.4)), Color = cfg.LampColor, Material = Enum.Material.Neon, CanCollide = false })
+		-- Luz cálida y brillitos
+		local lamp = part(folder, { Name = "StallLamp", Shape = Enum.PartType.Ball, Size = v(1.2, 1.2, 1.2), CFrame = at(0, 8.4, -0.4), Color = cfg.LampColor, Material = Enum.Material.Neon, CanCollide = false })
 		local light = Instance.new("PointLight")
-		light.Color = cfg.LampColor
-		light.Range = 16
-		light.Brightness = 1.5
+		light.Color = stall.Color
+		light.Range = 22
+		light.Brightness = 2
 		light.Parent = lamp
+		local sparkles = Instance.new("ParticleEmitter")
+		sparkles.Texture = "rbxasset://textures/particles/sparkles_main.dds"
+		sparkles.Color = ColorSequence.new(bright)
+		sparkles.LightEmission = 1
+		sparkles.Size = NumberSequence.new(0.6, 0)
+		sparkles.Lifetime = NumberRange.new(1, 2)
+		sparkles.Rate = 6
+		sparkles.Speed = NumberRange.new(0.5, 1.5)
+		sparkles.SpreadAngle = Vector2.new(180, 180)
+		sparkles.Parent = lamp
 
-		-- Letrero
-		local signAnchor = part(folder, { Name = "StallSign", Size = Vector3.one, Transparency = 1, CanCollide = false, CFrame = at(Vector3.new(0, 10.5, 0)) })
-		sign(signAnchor, 0, stall.SignKey, nil, Color3.new(1, 1, 1), UDim2.fromScale(14, 2.6))
+		-- Letrero grande
+		local signAnchor = part(folder, { Name = "StallSign", Size = Vector3.one, Transparency = 1, CanCollide = false, CFrame = at(0, 12.2, 0) })
+		sign(signAnchor, 0, stall.SignKey, nil, Color3.new(1, 1, 1), UDim2.fromScale(16 * S, 3 * S))
+
+		-- Producto destacado flotando arriba (imagen), sube y baja suave (cliente: tag Bob)
+		local image = featureImage(stall.Feature)
+		if image ~= 0 then
+			local holder = part(folder, { Name = "FeatureHolder", Size = Vector3.one, Transparency = 1, CanCollide = false, CFrame = at(0, 15.5, 0) })
+			holder:AddTag("Bob")
+			local gui = Instance.new("BillboardGui")
+			gui.Size = UDim2.fromScale(6 * S, 6 * S)
+			gui.LightInfluence = 0
+			gui.MaxDistance = 140
+			local img = Instance.new("ImageLabel")
+			img.BackgroundTransparency = 1
+			img.Size = UDim2.fromScale(1, 1)
+			img.Image = "rbxassetid://" .. image
+			img.ScaleType = Enum.ScaleType.Fit
+			img.Parent = gui
+			gui.Adornee = holder
+			gui.Parent = holder
+		end
 
 		-- Prompt que abre la tienda (el cliente lee OpenShopTab)
 		local prompt = Instance.new("ProximityPrompt")
 		prompt.Name = "ShopPrompt"
 		prompt.ActionText = "Open shop"
 		prompt.ObjectText = stall.SignKey
-		prompt.MaxActivationDistance = 10
+		prompt.MaxActivationDistance = 12
 		prompt.RequiresLineOfSight = false
 		prompt:SetAttribute("LocKey", "prompt.openShop")
 		prompt:SetAttribute("LocKeyObject", stall.SignKey)
 		prompt:SetAttribute("OpenShopTab", stall.Tab)
 		prompt.Parent = counter
+	end
+end
+
+-- Portal de entrada a los sueños sobre el camino, justo antes de la línea roja
+local function buildDreamPortal(map: Instance)
+	local origin = Layout.Origin
+	local z = Formulas.stageLayout().SafeLineZ - 3
+	local half = Layout.PathWidth / 2 - 4
+	local folder = Instance.new("Folder")
+	folder.Name = "DreamPortal"
+	folder.Parent = map
+	local colors = GameConfig.Lobby.LightColors
+	-- Columnas
+	for _, side in { -1, 1 } do
+		part(folder, { Name = "PortalPillar", Shape = Enum.PartType.Cylinder, Size = Vector3.new(18, 3.2, 3.2), CFrame = CFrame.new(origin + Vector3.new(side * half, 9, z)) * CFrame.Angles(0, 0, math.rad(90)), Color = Color3.fromRGB(90, 70, 160), Material = Enum.Material.Marble })
+		part(folder, { Name = "PortalOrb", Shape = Enum.PartType.Ball, Size = Vector3.one * 3.4, CFrame = CFrame.new(origin + Vector3.new(side * half, 19, z)), Color = colors[1], Material = Enum.Material.Neon, CanCollide = false })
+	end
+	-- Arco de estrellas (semicírculo de bolitas neón de colores)
+	local segments = 24
+	for k = 0, segments do
+		local a = k / segments * math.pi
+		local p = origin + Vector3.new(math.cos(a) * half, 18 + math.sin(a) * 9, z)
+		part(folder, { Name = "PortalArc", Shape = Enum.PartType.Ball, Size = Vector3.one * 2, CFrame = CFrame.new(p), Color = colors[k % #colors + 1], Material = Enum.Material.Neon, CanCollide = false })
+	end
+	local glow = part(folder, { Name = "PortalGlow", Size = Vector3.new(1, 1, 1), Transparency = 1, CanCollide = false, CFrame = CFrame.new(origin + Vector3.new(0, 22, z)) })
+	local light = Instance.new("PointLight")
+	light.Color = Color3.fromRGB(200, 150, 255)
+	light.Range = 40
+	light.Brightness = 2
+	light.Parent = glow
+	sign(glow, 4, "game.title", nil, Color3.fromRGB(255, 220, 120), UDim2.fromScale(40, 7))
+end
+
+-- Más vida en el lobby: luna gigante, burbujas de sueño flotando, macetas con flores que brillan y bancas
+local function decorateLobbyExtras(map: Instance, totalWidth: number, hallZ: number, frontZ: number)
+	local origin = Layout.Origin
+	local rng = Random.new(77)
+	local L = GameConfig.Lobby
+	local folder = Instance.new("Folder")
+	folder.Name = "LobbyExtras"
+	folder.Parent = map
+
+	-- Luna gigante con cráteres detrás de los cuartos
+	local moonPos = origin + Vector3.new(-totalWidth * 0.25, 70, -60)
+	part(folder, { Name = "Moon", Shape = Enum.PartType.Ball, Size = Vector3.one * 50, CFrame = CFrame.new(moonPos), Color = Color3.fromRGB(255, 245, 210), Material = Enum.Material.Neon, CanCollide = false })
+	for k = 1, 6 do
+		local dir = Vector3.new(rng:NextNumber(-0.6, 0.6), rng:NextNumber(-0.6, 0.6), 1).Unit
+		part(folder, { Name = "MoonCrater", Shape = Enum.PartType.Ball, Size = Vector3.one * rng:NextNumber(6, 11), CFrame = CFrame.new(moonPos + dir * 22), Color = Color3.fromRGB(235, 220, 180), Material = Enum.Material.SmoothPlastic, CanCollide = false })
+	end
+
+	-- Burbujas de sueño flotando sobre el pasillo (suben y bajan en el cliente)
+	for k = 1, 22 do
+		local x = rng:NextNumber(-totalWidth / 2 + 6, totalWidth / 2 - 6)
+		local bubble = part(folder, { Name = "DreamBubble" .. k, Shape = Enum.PartType.Ball, Size = Vector3.one * rng:NextNumber(1.5, 3.5), CFrame = CFrame.new(origin + Vector3.new(x, rng:NextNumber(10, 20), rng:NextNumber(Layout.PlotSize.Z / 2 + 4, frontZ - 8))), Color = L.LightColors[k % #L.LightColors + 1], Material = Enum.Material.Glass, Transparency = 0.45, CanCollide = false })
+		bubble:AddTag("Bob")
+	end
+
+	-- Macetas con flores que brillan frente a cada cuarto y bancas
+	local plotFront = Layout.PlotSize.Z / 2 + 2
+	local plotStep = Layout.PlotSize.X + Layout.PlotSpacing
+	for i = 0, Layout.PlotCount - 2 do
+		local x = -totalWidth / 2 + Layout.PlotSize.X + Layout.PlotSpacing / 2 + i * plotStep
+		local base = origin + Vector3.new(x, 0, plotFront)
+		part(folder, { Name = "Planter", Shape = Enum.PartType.Cylinder, Size = Vector3.new(2, 4, 4), CFrame = CFrame.new(base + Vector3.new(0, 1, 0)) * CFrame.Angles(0, 0, math.rad(90)), Color = Color3.fromRGB(150, 90, 70), Material = Enum.Material.Brick })
+		for f = 1, 5 do
+			local a = f / 5 * math.pi * 2
+			local stem = base + Vector3.new(math.cos(a) * 1, 2.6, math.sin(a) * 1)
+			part(folder, { Name = "Flower", Shape = Enum.PartType.Ball, Size = Vector3.one * 0.9, CFrame = CFrame.new(stem), Color = L.LightColors[f % #L.LightColors + 1], Material = Enum.Material.Neon, CanCollide = false })
+		end
+		part(folder, { Name = "Leaves", Shape = Enum.PartType.Ball, Size = Vector3.one * 2.8, CFrame = CFrame.new(base + Vector3.new(0, 2.2, 0)), Color = Color3.fromRGB(90, 180, 100), Material = Enum.Material.Grass, CanCollide = false })
+	end
+	for _, side in { -1, 1 } do
+		for k = 0, 1 do
+			local base = origin + Vector3.new(side * (12 + k * 10), 0, hallZ - 2)
+			part(folder, { Name = "BenchSeat", Size = Vector3.new(5, 0.4, 1.6), CFrame = CFrame.new(base + Vector3.new(0, 1.4, 0)), Color = Color3.fromRGB(130, 90, 60), Material = Enum.Material.WoodPlanks })
+			part(folder, { Name = "BenchBack", Size = Vector3.new(5, 1.4, 0.3), CFrame = CFrame.new(base + Vector3.new(0, 2.3, side * 0.7)), Color = Color3.fromRGB(130, 90, 60), Material = Enum.Material.WoodPlanks, CanCollide = false })
+			for _, lx in { -2.2, 2.2 } do
+				part(folder, { Name = "BenchLeg", Size = Vector3.new(0.3, 1.3, 1.4), CFrame = CFrame.new(base + Vector3.new(lx, 0.65, 0)), Color = Color3.fromRGB(50, 45, 60), Material = Enum.Material.Metal, CanCollide = false })
+			end
+		end
 	end
 end
 
@@ -581,6 +709,8 @@ function MapBuilder.build()
 
 	decorateLobby(map, totalWidth, hallZ, frontZ)
 	buildShopZone(map)
+	buildDreamPortal(map)
+	decorateLobbyExtras(map, totalWidth, hallZ, frontZ)
 	SkyBuilder.build(map)
 
 	-- Mundos

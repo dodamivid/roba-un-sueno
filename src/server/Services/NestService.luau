@@ -176,7 +176,22 @@ local function buildPanel(worldInfo)
 	worldInfo.Panel = panel
 end
 
+local worldsByIndex = {}
+
+-- Vuelve a crear la pesadilla dormida de una etapa (p. ej. tras girarla desde el panel 🛠)
+function NestService.rebuildIdle(index: number)
+	local worldInfo = worldsByIndex[index]
+	if not worldInfo then
+		return
+	end
+	if worldInfo.IdleModel then
+		worldInfo.IdleModel:Destroy()
+	end
+	buildIdleNightmare(worldInfo)
+end
+
 function NestService.init(map)
+	worldsByIndex = map.Worlds
 	for _, worldInfo in map.Worlds do
 		buildIdleNightmare(worldInfo)
 		startShowcase(worldInfo)
