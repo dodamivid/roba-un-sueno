@@ -518,12 +518,269 @@ function Sky.DecorateNest(ctx)
 	nestGlow(ctx, Color3.fromRGB(180, 220, 255))
 end
 
+-- ===== Estilo Toys (Bosque de Juguetes Rotos) =====
+-- Bosque oscurito donde los "árboles" son juguetes gigantes, sobre un tapete de juego con carretera.
+
+local Toys = {}
+
+local TOY = {
+	Mat = Color3.fromRGB(80, 70, 110),
+	Road = Color3.fromRGB(55, 55, 65),
+	RoadLine = Color3.fromRGB(240, 240, 240),
+	Red = Color3.fromRGB(220, 60, 60),
+	Blue = Color3.fromRGB(60, 120, 230),
+	Yellow = Color3.fromRGB(250, 210, 60),
+	Green = Color3.fromRGB(70, 180, 90),
+	Orange = Color3.fromRGB(245, 140, 50),
+	Purple = Color3.fromRGB(150, 90, 220),
+	Wood = Color3.fromRGB(190, 140, 90),
+	WoodDark = Color3.fromRGB(130, 90, 55),
+	Faded = Color3.fromRGB(170, 140, 150),
+	FadedDark = Color3.fromRGB(120, 100, 115),
+	Army = Color3.fromRGB(90, 120, 60),
+	Lamp = Color3.fromRGB(255, 200, 120),
+}
+local TOY_COLORS = { TOY.Red, TOY.Blue, TOY.Yellow, TOY.Green, TOY.Orange, TOY.Purple }
+local LETTERS = { "A", "B", "C", "Z", "X", "?", "!", "O" }
+
+local function letterFace(p: BasePart, letter: string, face: Enum.NormalId)
+	local gui = Instance.new("SurfaceGui")
+	gui.Face = face
+	gui.LightInfluence = 0.3
+	gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+	gui.PixelsPerStud = 30
+	local t = Instance.new("TextLabel")
+	t.BackgroundTransparency = 1
+	t.Size = UDim2.fromScale(1, 1)
+	t.Font = Enum.Font.FredokaOne
+	t.TextScaled = true
+	t.Text = letter
+	t.TextColor3 = Color3.new(1, 1, 1)
+	t.TextStrokeTransparency = 0.5
+	t.Parent = gui
+	gui.Parent = p
+end
+
+-- Torre de bloques de letras, chueca
+local function blockTower(ctx, base: Vector3)
+	local rng = ctx.Rng
+	local y = 0
+	for i = 1, rng:NextInteger(2, 4) do
+		local s = rng:NextNumber(3, 4.2)
+		local b = ctx.Part({
+			Name = "LetterBlock",
+			Size = Vector3.one * s,
+			CFrame = CFrame.new(base + Vector3.new(rng:NextNumber(-0.6, 0.6), y + s / 2, rng:NextNumber(-0.6, 0.6)))
+				* CFrame.Angles(0, rng:NextNumber(-0.5, 0.5), rng:NextNumber(-0.08, 0.08)),
+			Color = pick(rng, TOY_COLORS),
+			Material = Enum.Material.Wood,
+			CanCollide = true,
+		})
+		letterFace(b, pick(rng, LETTERS), Enum.NormalId.Front)
+		letterFace(b, pick(rng, LETTERS), Enum.NormalId.Right)
+		y += s
+		if i == 1 then
+			ctx.LastBlock = b
+		end
+	end
+end
+
+-- Crayón gigante clavado en el piso, un poco inclinado
+local function crayon(ctx, base: Vector3)
+	local rng = ctx.Rng
+	local h = rng:NextNumber(10, 16)
+	local color = pick(rng, TOY_COLORS)
+	local tilt = CFrame.Angles(rng:NextNumber(-0.2, 0.2), 0, rng:NextNumber(-0.2, 0.2))
+	local root = CFrame.new(base) * tilt
+	ctx.Part({ Name = "CrayonBody", Shape = Enum.PartType.Cylinder, Size = Vector3.new(h, 2.2, 2.2), CFrame = root * CFrame.new(0, h / 2, 0) * UP, Color = color, CanCollide = true })
+	ctx.Part({ Name = "CrayonWrapper", Shape = Enum.PartType.Cylinder, Size = Vector3.new(h * 0.45, 2.35, 2.35), CFrame = root * CFrame.new(0, h * 0.45, 0) * UP, Color = Color3.new(1, 1, 1):Lerp(color, 0.35), CanCollide = false })
+	ctx.Part({ Name = "CrayonBand", Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.3, 2.4, 2.4), CFrame = root * CFrame.new(0, h * 0.7, 0) * UP, Color = TOY.Road, CanCollide = false })
+	ctx.Part({ Name = "CrayonTip", Shape = Enum.PartType.Ball, Size = Vector3.one * 1.8, CFrame = root * CFrame.new(0, h + 0.3, 0), Color = color, CanCollide = false })
+end
+
+-- Caja de juguetes volteada con su tapa
+local function toyBox(ctx, base: Vector3)
+	local rng = ctx.Rng
+	local yaw = rng:NextNumber(0, math.pi)
+	ctx.Part({ Name = "ToyBox", Size = Vector3.new(7, 4.5, 5), CFrame = CFrame.new(base + Vector3.new(0, 2.25, 0)) * CFrame.Angles(0, yaw, 0), Color = pick(rng, TOY_COLORS), Material = Enum.Material.Wood, CanCollide = true })
+	ctx.Part({ Name = "ToyBoxLid", Size = Vector3.new(7.4, 0.5, 5.4), CFrame = CFrame.new(base + Vector3.new(0, 0.8, 0)) * CFrame.Angles(0, yaw, 0) * CFrame.new(0, 0, 4) * CFrame.Angles(math.rad(-25), 0, 0), Color = TOY.Wood, Material = Enum.Material.Wood, CanCollide = false })
+	-- juguetitos regados
+	for _ = 1, 3 do
+		ball(ctx, "SpilledBall", rng:NextNumber(0.8, 1.4), base + Vector3.new(rng:NextNumber(-4, 4), 0.6, rng:NextNumber(-4, 4)), pick(rng, TOY_COLORS), { CanCollide = false })
+	end
+end
+
+-- Peluche abandonado sentado (despintado)
+local function oldPlush(ctx, base: Vector3)
+	local rng = ctx.Rng
+	local s = rng:NextNumber(1.2, 1.8)
+	local fur = if rng:NextNumber() < 0.5 then TOY.Faded else TOY.FadedDark
+	local yaw = CFrame.Angles(0, rng:NextNumber(0, math.pi * 2), 0)
+	local root = CFrame.new(base) * yaw
+	local function b(name, size, off, color)
+		ctx.Part({ Name = name, Shape = Enum.PartType.Ball, Size = Vector3.one * size * s, CFrame = root * CFrame.new(off * s), Color = color, Material = Enum.Material.Fabric, CanCollide = false })
+	end
+	b("PlushBody", 3, Vector3.new(0, 1.5, 0), fur)
+	b("PlushHead", 2.4, Vector3.new(0, 3.6, 0), fur)
+	b("PlushEarL", 0.9, Vector3.new(-0.9, 4.6, 0), fur)
+	b("PlushEarR", 0.9, Vector3.new(0.9, 4.6, 0), fur)
+	b("PlushLegL", 1.2, Vector3.new(-0.8, 0.5, -0.9), fur)
+	b("PlushLegR", 1.2, Vector3.new(0.8, 0.5, -0.9), fur)
+	b("PlushEye", 0.35, Vector3.new(-0.4, 3.8, -1.1), TOY.Road)
+	b("PlushEyeX", 0.35, Vector3.new(0.4, 3.8, -1.1), TOY.Red) -- ojo zurcido
+end
+
+-- Soldadito verde caído
+local function soldier(ctx, base: Vector3)
+	local rng = ctx.Rng
+	local yaw = CFrame.Angles(0, rng:NextNumber(0, math.pi * 2), 0)
+	local lying = CFrame.new(base + Vector3.new(0, 0.6, 0)) * yaw * CFrame.Angles(0, 0, math.rad(90))
+	local function blk(name, size, off)
+		ctx.Part({ Name = name, Size = size, CFrame = lying * CFrame.new(off), Color = TOY.Army, CanCollide = false })
+	end
+	blk("SoldierBase", Vector3.new(2.4, 0.4, 2.4), Vector3.new(0, -2.6, 0))
+	blk("SoldierLegs", Vector3.new(1.2, 2, 0.8), Vector3.new(0, -1.4, 0))
+	blk("SoldierBody", Vector3.new(1.4, 1.8, 0.9), Vector3.new(0, 0.5, 0))
+	ctx.Part({ Name = "SoldierHead", Shape = Enum.PartType.Ball, Size = Vector3.one * 1.1, CFrame = lying * CFrame.new(0, 1.9, 0), Color = TOY.Army, CanCollide = false })
+	blk("SoldierRifle", Vector3.new(0.25, 2.4, 0.25), Vector3.new(0.9, 0.8, 0))
+end
+
+-- Carrito de juguete
+local function toyCar(ctx, base: Vector3)
+	local rng = ctx.Rng
+	local color = pick(rng, TOY_COLORS)
+	local root = CFrame.new(base) * CFrame.Angles(0, rng:NextNumber(0, math.pi * 2), 0)
+	ctx.Part({ Name = "CarBody", Size = Vector3.new(3.4, 1.4, 6), CFrame = root * CFrame.new(0, 1.4, 0), Color = color, CanCollide = true })
+	ctx.Part({ Name = "CarTop", Size = Vector3.new(3, 1.2, 3), CFrame = root * CFrame.new(0, 2.6, 0.4), Color = color, CanCollide = false })
+	ctx.Part({ Name = "CarWindow", Size = Vector3.new(2.8, 0.9, 0.1), CFrame = root * CFrame.new(0, 2.6, -1.15), Color = Color3.fromRGB(170, 220, 255), Material = Enum.Material.Glass, Transparency = 0.3, CanCollide = false })
+	for _, wx in { -1.8, 1.8 } do
+		for _, wz in { -1.9, 1.9 } do
+			ctx.Part({ Name = "Wheel", Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.6, 1.4, 1.4), CFrame = root * CFrame.new(wx, 0.7, wz), Color = TOY.Road, CanCollide = false })
+		end
+	end
+end
+
+-- Lamparita de noche (da luz cálida al bosque)
+local function nightLamp(ctx, base: Vector3)
+	local h = ctx.Rng:NextNumber(5, 8)
+	cylinder(ctx, "LampPole", h, 0.5, base + Vector3.new(0, h / 2, 0), TOY.WoodDark, { CanCollide = true })
+	local bulb = ball(ctx, "LampBulb", 2, base + Vector3.new(0, h + 0.8, 0), TOY.Lamp, { Material = Enum.Material.Neon, CanCollide = false })
+	local light = Instance.new("PointLight")
+	light.Color = TOY.Lamp
+	light.Range = 16
+	light.Brightness = 1.4
+	light.Parent = bulb
+end
+
+function Toys.Decorate(ctx)
+	local o, rng = ctx.Origin, ctx.Rng
+	if ctx.Floor then
+		ctx.Floor.Color = TOY.Mat
+		ctx.Floor.Material = Enum.Material.Fabric
+	end
+
+	-- Carretera dibujada en el tapete, con línea punteada
+	local zc = ctx.ZStart + ctx.Length / 2
+	ctx.Part({ Name = "PlayRoad", Size = Vector3.new(12, 0.1, ctx.Length), CFrame = CFrame.new(o + Vector3.new(0, 0.05, zc)), Color = TOY.Road, CanCollide = false })
+	for z = ctx.ZStart + 3, ctx.ZStart + ctx.Length - 3, 6 do
+		ctx.Part({ Name = "RoadDash", Size = Vector3.new(0.6, 0.12, 3), CFrame = CFrame.new(o + Vector3.new(0, 0.08, z)), Color = TOY.RoadLine, CanCollide = false })
+	end
+
+	local kinds = {
+		{ Fn = blockTower, Size = 5, Weight = 3 },
+		{ Fn = crayon, Size = 3, Weight = 3 },
+		{ Fn = toyBox, Size = 9, Weight = 2 },
+		{ Fn = oldPlush, Size = 5, Weight = 2 },
+		{ Fn = soldier, Size = 4, Weight = 2 },
+		{ Fn = toyCar, Size = 7, Weight = 2 },
+		{ Fn = nightLamp, Size = 3, Weight = 2 },
+	}
+	local total = 0
+	for _, k in kinds do
+		total += k.Weight
+	end
+	for _ = 1, ctx.World.Theme.PropCount do
+		local roll = rng:NextNumber() * total
+		local chosen = kinds[1]
+		for _, k in kinds do
+			roll -= k.Weight
+			if roll <= 0 then
+				chosen = k
+				break
+			end
+		end
+		local x, z = findSpot(ctx, chosen.Size)
+		if x then
+			chosen.Fn(ctx, o + Vector3.new(x, 0, z))
+		end
+	end
+end
+
+function Toys.DecorateNest(ctx)
+	local rng = ctx.Rng
+	local center = ctx.NestPosition
+	local top = center.Y + Layout.NestSize.Y / 2
+	ctx.Nest.Color = TOY.WoodDark
+	ctx.Nest.Material = Enum.Material.Wood
+
+	-- Caja de juguetes abierta y rota alrededor (el lado de la entrada, -Z, queda abierto)
+	local half = NestCfg.RingRadius
+	local wallH = 2.6
+	local walls = {
+		{ Vector3.new(0, 0, half), Vector3.new(half * 2 + 1, wallH, 0.8), CFrame.identity }, -- fondo
+		{ Vector3.new(-half, 0, 0), Vector3.new(0.8, wallH, half * 2), CFrame.Angles(0, 0, math.rad(-12)) }, -- lado chueco
+		{ Vector3.new(half, 0, 0.5), Vector3.new(0.8, wallH * 0.7, half * 1.6), CFrame.identity }, -- lado roto (más bajo)
+	}
+	for i, w in walls do
+		ctx.Part({
+			Name = "BoxWall" .. i,
+			Size = w[2],
+			CFrame = CFrame.new(Vector3.new(center.X, top + wallH / 2, center.Z) + w[1]) * w[3],
+			Color = if i % 2 == 0 then TOY.Red else TOY.Blue,
+			Material = Enum.Material.Wood,
+			CanCollide = false,
+		})
+	end
+	-- Pared del frente caída en el piso
+	ctx.Part({
+		Name = "BoxFrontFallen",
+		Size = Vector3.new(half * 2, 0.8, wallH),
+		CFrame = CFrame.new(center.X, top + 0.4, center.Z - half - wallH / 2) * CFrame.Angles(0, rng:NextNumber(-0.15, 0.15), 0),
+		Color = TOY.Yellow,
+		Material = Enum.Material.Wood,
+		CanCollide = false,
+	})
+	-- Piezas de rompecabezas y canicas regadas
+	for i = 1, 8 do
+		local a = rng:NextNumber(0, math.pi * 2)
+		local r = rng:NextNumber(half + 1.5, half + 5)
+		ctx.Part({
+			Name = "Puzzle" .. i,
+			Size = Vector3.new(1.4, 0.25, 1.4),
+			CFrame = CFrame.new(center.X + math.cos(a) * r, 0.15, center.Z + math.sin(a) * r) * CFrame.Angles(0, rng:NextNumber(0, math.pi), 0),
+			Color = pick(rng, TOY_COLORS),
+			CanCollide = false,
+		})
+	end
+	for i = 1, 10 do
+		local a = rng:NextNumber(0, math.pi * 2)
+		local r = rng:NextNumber(1, half + 4)
+		ball(ctx, "Marble" .. i, rng:NextNumber(0.6, 0.9), Vector3.new(center.X + math.cos(a) * r, top + 0.4, center.Z + math.sin(a) * r), pick(rng, TOY_COLORS), {
+			Material = Enum.Material.Glass,
+			Transparency = 0.2,
+			CanCollide = false,
+		})
+	end
+	nestGlow(ctx, TOY.Lamp)
+end
+
 -- ===== Registro =====
 
 local STYLES = {
 	Generic = Generic,
 	Candy = Candy,
 	Sky = Sky,
+	Toys = Toys,
 }
 
 function BiomeBuilder.build(ctx)

@@ -46,6 +46,7 @@ return {
 		Multiplier = 9,
 		Dreams = { "GalaxyCat", "MusicBoxOwl", "LostBalloon" },
 		Theme = {
+			Style = "Toys",
 			Floor = Color3.fromRGB(70, 60, 90),
 			Props = { Color3.fromRGB(160, 90, 255), Color3.fromRGB(90, 255, 200), Color3.fromRGB(255, 90, 90) },
 			PropCount = 40,
