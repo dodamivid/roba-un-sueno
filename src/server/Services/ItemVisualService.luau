@@ -121,6 +121,12 @@ local function buildKingBed(plot)
 		for _, d in custom:GetDescendants() do
 			if d:IsA("BasePart") then
 				d.CanQuery = true
+				d.CanCollide = true -- sólida: ya no la atraviesas
+				if d:IsA("MeshPart") then
+					pcall(function()
+						d.CollisionFidelity = Enum.CollisionFidelity.PreciseConvexDecomposition
+					end)
+				end
 			end
 		end
 		setNormalBedVisible(plot, false)

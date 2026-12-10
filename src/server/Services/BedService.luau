@@ -63,7 +63,13 @@ local function standUp(player: Player)
 	local plot = PlotService.getPlot(player)
 	if plot then
 		-- Te paras al lado de la cama, viendo hacia la salida del cuarto
-		local pos = plot.Bed.Position + Vector3.new(plot.Bed.Size.X / 2 + 3, 3, 0)
+		local halfWidth = plot.Bed.Size.X / 2
+		local king = plot.Model:FindFirstChild("ItemKingBed")
+		if king and king:IsA("Model") then
+			local _, size = king:GetBoundingBox()
+			halfWidth = math.max(halfWidth, math.min(size.X, size.Z) / 2)
+		end
+		local pos = plot.Bed.Position + Vector3.new(halfWidth + 3, 3, 0)
 		character:PivotTo(CFrame.lookAt(pos, pos + Vector3.new(0, 0, 1)))
 	end
 	humanoid:ChangeState(Enum.HumanoidStateType.GettingUp)
