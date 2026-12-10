@@ -12,6 +12,7 @@ local Format = require(Shared.Format)
 local Formulas = require(Shared.Formulas)
 
 local BiomeBuilder = require(script.Parent.BiomeBuilder)
+local SkyBuilder = require(script.Parent.SkyBuilder)
 
 local MapBuilder = {}
 
@@ -576,6 +577,7 @@ function MapBuilder.build()
 
 	decorateLobby(map, totalWidth, hallZ, frontZ)
 	buildShopZone(map)
+	SkyBuilder.build(map)
 
 	-- Mundos
 	local worldsFolder = Instance.new("Folder")

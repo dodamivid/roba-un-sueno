@@ -165,6 +165,34 @@ return {
 		LampColor = Color3.fromRGB(255, 200, 130),
 	},
 
+	-- Cielo galáctico (se arma por código, sin texturas externas)
+	Galaxy = {
+		Enabled = true,
+		StarCount = 5000, -- estrellas del cielo de Roblox (máx. 5000)
+		MoonSize = 22,
+		Atmosphere = {
+			Density = 0.3,
+			Color = Color3.fromRGB(120, 80, 200),
+			Decay = Color3.fromRGB(70, 30, 130),
+			Glare = 0.3,
+			Haze = 1.2,
+		},
+		Bloom = { Intensity = 0.7, Size = 28, Threshold = 1.6 }, -- hace que lo neón brille
+		Tint = Color3.fromRGB(240, 230, 255),
+		Saturation = 0.15,
+		Distance = 900, -- qué tan lejos van planetas y nebulosas
+		Planets = {
+			-- Dir: dirección desde el centro del mapa; Size en studs; Ring opcional
+			{ Dir = Vector3.new(-0.6, 0.45, 0.4), Size = 160, Color = Color3.fromRGB(255, 150, 90), Ring = Color3.fromRGB(255, 220, 160) },
+			{ Dir = Vector3.new(0.7, 0.35, -0.2), Size = 110, Color = Color3.fromRGB(110, 190, 255) },
+			{ Dir = Vector3.new(0.2, 0.6, 0.9), Size = 70, Color = Color3.fromRGB(200, 120, 255), Ring = Color3.fromRGB(150, 230, 255) },
+			{ Dir = Vector3.new(-0.3, 0.25, -0.9), Size = 50, Color = Color3.fromRGB(120, 255, 180) },
+		},
+		NebulaColors = { Color3.fromRGB(200, 90, 255), Color3.fromRGB(90, 140, 255), Color3.fromRGB(255, 100, 180), Color3.fromRGB(80, 220, 230) },
+		Nebulas = 14,
+		BrightStars = 160,
+	},
+
 	Lighting = {
 		ClockTime = 0,
 		Brightness = 3,
