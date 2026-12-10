@@ -21,6 +21,7 @@ local muted = false
 -- Aviso del servidor -> efecto de sonido / cambio de estado
 local NOTIFY_SFX = {
 	["notify.wake"] = "Wake",
+	["notify.spotted"] = "Wake",
 	["notify.caught"] = "Caught",
 	["notify.escaped"] = "Escaped",
 	["notify.deposited"] = "Deposit",
@@ -113,9 +114,16 @@ function MusicController.init()
 		if name then
 			MusicController.playSfx(name)
 		end
-		if key == "notify.wake" then
+		if key == "notify.wake" or key == "notify.spotted" then
 			chasing = true
 		elseif key == "notify.caught" or key == "notify.escaped" or key == "notify.deposited" or key == "notify.shieldUsed" then
+			chasing = false
+		end
+	end)
+
+	-- Te dejó de perseguir sin sueño (escapaste o llegaste a casa)
+	player:GetAttributeChangedSignal("ChasedWorld"):Connect(function()
+		if player:GetAttribute("ChasedWorld") == nil and player:GetAttribute("Carrying") == nil then
 			chasing = false
 		end
 	end)

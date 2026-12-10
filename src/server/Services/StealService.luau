@@ -19,6 +19,7 @@ local chases: { [Player]: any } = {}
 local notify: (Player, string, any?) -> () = function() end
 local Formulas = require(Shared.Formulas)
 local Nightmares = require(Shared.Config.Nightmares)
+local Audio = require(Shared.Config.Audio)
 local safeLineZ: number? = nil
 local effect: (Player, string, any?) -> () = function() end
 
@@ -422,6 +423,18 @@ local function setPeekLight(worldInfo, on: boolean)
 		light.Range = 20
 		light.Brightness = 2.5
 		light.Parent = primary
+		-- gruñido 3D al abrir el ojo: se oye cerca del nido
+		local id = Audio.Sfx.Wake
+		if id and id ~= 0 then
+			local growl = Instance.new("Sound")
+			growl.Name = "PeekGrowl"
+			growl.SoundId = "rbxassetid://" .. id
+			growl.Volume = 0.6
+			growl.PlaybackSpeed = 0.75 -- más grave que el rugido
+			growl.RollOffMaxDistance = 80
+			growl.Parent = light
+			growl:Play()
+		end
 	elseif not on and light then
 		light:Destroy()
 	end

@@ -937,6 +937,19 @@ function MapBuilder.build()
 		sign(line, 6, "ui.safeZone", nil, safe.Color, UDim2.fromScale(26, 3.5))
 	end
 
+	-- Anti-parpadeo del piso: todo lo delgado que quedó pegado justo al nivel del piso
+	-- (alfombras, líneas, charcos, puestos...) se sube un poquito para que no se "pelee" con él.
+	local floorY = origin.Y
+	for _, p in map:GetDescendants() do
+		if p:IsA("BasePart") then
+			local ext = p.ExtentsSize
+			local bottom = p.Position.Y - ext.Y / 2
+			if ext.Y < 3 and math.abs(bottom - floorY) < 0.012 then
+				p.CFrame += Vector3.new(0, 0.03, 0)
+			end
+		end
+	end
+
 	return { Plots = plots, Worlds = worlds, Folder = map, SafeLineZ = safeLineZ }
 end
 
