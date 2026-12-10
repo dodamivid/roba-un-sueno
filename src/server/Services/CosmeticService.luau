@@ -55,7 +55,8 @@ local function buildPillow(id: string, at: CFrame): Model
 	model.Name = "CosmeticPillow"
 	local override = ReplicatedStorage:FindFirstChild("Assets")
 	override = override and override:FindFirstChild("Pillows")
-	override = override and override:FindFirstChild(id)
+	-- acepta "Feather" o "FeatherPillow" (así los nombró el Asistente)
+	override = override and (override:FindFirstChild(id) or override:FindFirstChild(id .. "Pillow"))
 	if override then
 		local clone = override:Clone()
 		for _, d in clone:GetDescendants() do
