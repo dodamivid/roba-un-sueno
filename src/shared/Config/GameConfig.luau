@@ -128,6 +128,29 @@ return {
 		Nest = Color3.fromRGB(255, 220, 120),
 	},
 
+	-- Decoración de cuartos y lobby
+	Lobby = {
+		-- Cada cuarto toma un color de esta lista (alfombra, buró, mamparas)
+		RoomColors = {
+			Color3.fromRGB(255, 130, 180),
+			Color3.fromRGB(120, 200, 255),
+			Color3.fromRGB(160, 255, 170),
+			Color3.fromRGB(255, 210, 110),
+			Color3.fromRGB(190, 150, 255),
+			Color3.fromRGB(255, 160, 120),
+		},
+		LightColors = { -- foquitos de las tiras de luces
+			Color3.fromRGB(255, 120, 180),
+			Color3.fromRGB(255, 230, 120),
+			Color3.fromRGB(120, 220, 255),
+			Color3.fromRGB(170, 255, 150),
+		},
+		LampColor = Color3.fromRGB(255, 210, 140),
+		HallFloor = Color3.fromRGB(70, 60, 120),
+		Carpet = Color3.fromRGB(140, 80, 200),
+		Stars = 40, -- estrellitas brillando en el piso del pasillo
+	},
+
 	Lighting = {
 		ClockTime = 0,
 		Brightness = 3,

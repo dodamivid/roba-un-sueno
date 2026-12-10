@@ -89,6 +89,70 @@ local function applyLighting()
 	Lighting.FogEnd = L.FogEnd
 end
 
+-- Decoración de un cuarto: alfombra, cabecera, burós con lámpara, libreros, mamparas y tira de luces
+local function decoratePlot(model: Model, index: number, center: Vector3)
+	local L = GameConfig.Lobby
+	local size = Layout.PlotSize
+	local color = L.RoomColors[(index - 1) % #L.RoomColors + 1]
+	local soft = color:Lerp(Color3.new(1, 1, 1), 0.35)
+	local deep = color:Lerp(Color3.new(0, 0, 0), 0.35)
+	local bedZ = -size.Z / 2 + 7
+
+	-- Alfombra redonda al centro
+	part(model, { Name = "Rug", Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.15, 16, 16), CFrame = CFrame.new(center + Vector3.new(0, 0.08, 2)) * CFrame.Angles(0, 0, math.rad(90)), Color = soft, Material = Enum.Material.Fabric, CanCollide = false })
+	part(model, { Name = "RugInner", Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.17, 10, 10), CFrame = CFrame.new(center + Vector3.new(0, 0.09, 2)) * CFrame.Angles(0, 0, math.rad(90)), Color = color, Material = Enum.Material.Fabric, CanCollide = false })
+
+	-- Cabecera de la cama
+	part(model, { Name = "Headboard", Size = Vector3.new(8.6, 4.5, 0.6), CFrame = CFrame.new(center + Vector3.new(0, 2.25, bedZ - 5.8)), Color = deep, Material = Enum.Material.Wood })
+	part(model, { Name = "HeadboardTop", Shape = Enum.PartType.Cylinder, Size = Vector3.new(8.6, 1, 1), CFrame = CFrame.new(center + Vector3.new(0, 4.6, bedZ - 5.8)), Color = color, Material = Enum.Material.Wood, CanCollide = false })
+
+	for _, side in { -1, 1 } do
+		-- Buró con lamparita
+		local standPos = center + Vector3.new(side * 5.8, 1.2, bedZ - 4)
+		part(model, { Name = "Nightstand", Size = Vector3.new(2.4, 2.4, 2.4), CFrame = CFrame.new(standPos), Color = deep, Material = Enum.Material.Wood })
+		part(model, { Name = "LampBase", Shape = Enum.PartType.Cylinder, Size = Vector3.new(1.2, 0.5, 0.5), CFrame = CFrame.new(standPos + Vector3.new(0, 1.8, 0)) * CFrame.Angles(0, 0, math.rad(90)), Color = Color3.fromRGB(240, 240, 240), CanCollide = false })
+		local shade = part(model, { Name = "LampShade", Shape = Enum.PartType.Ball, Size = Vector3.one * 1.4, CFrame = CFrame.new(standPos + Vector3.new(0, 2.8, 0)), Color = L.LampColor, Material = Enum.Material.Neon, CanCollide = false })
+		local light = Instance.new("PointLight")
+		light.Color = L.LampColor
+		light.Range = 12
+		light.Brightness = 1.2
+		light.Parent = shade
+
+		-- Librero con libros de colores
+		local shelfPos = center + Vector3.new(side * 12, 3, -size.Z / 2 + 1)
+		part(model, { Name = "Bookshelf", Size = Vector3.new(5, 6, 1.4), CFrame = CFrame.new(shelfPos), Color = Color3.fromRGB(120, 80, 55), Material = Enum.Material.Wood })
+		for row = 0, 2 do
+			for b = 0, 4 do
+				local bookColor = L.RoomColors[(index + row + b) % #L.RoomColors + 1]
+				part(model, { Name = "Book", Size = Vector3.new(0.7, 1.4, 0.4), CFrame = CFrame.new(shelfPos + Vector3.new(-1.8 + b * 0.9, -1.9 + row * 1.9, 0.75)), Color = bookColor, CanCollide = false })
+			end
+		end
+
+		-- Mampara en el costado del cuarto (deja el frente abierto)
+		part(model, { Name = "SideWall", Size = Vector3.new(0.6, 5, size.Z - 2), CFrame = CFrame.new(center + Vector3.new(side * (size.X / 2 - 0.3), 2.5, 0)), Color = soft, Material = Enum.Material.SmoothPlastic, Transparency = 0.1 })
+		part(model, { Name = "SideWallTrim", Size = Vector3.new(0.8, 0.5, size.Z - 2), CFrame = CFrame.new(center + Vector3.new(side * (size.X / 2 - 0.3), 5.1, 0)), Color = color, Material = Enum.Material.Neon, CanCollide = false })
+
+		-- Poste de la tira de luces
+		part(model, { Name = "LightPole", Size = Vector3.new(0.4, 9, 0.4), CFrame = CFrame.new(center + Vector3.new(side * (size.X / 2 - 0.5), 4.5, size.Z / 2 - 0.5)), Color = deep, CanCollide = false })
+	end
+
+	-- Tira de foquitos de colores al frente del cuarto
+	local span = size.X - 1
+	local count = math.floor(span / 2.5)
+	for i = 0, count do
+		local x = -span / 2 + i * (span / count)
+		local sag = math.sin((i / count) * math.pi) * 1.2
+		local bulb = part(model, { Name = "StringBulb", Shape = Enum.PartType.Ball, Size = Vector3.one * 0.7, CFrame = CFrame.new(center + Vector3.new(x, 8.8 - sag, size.Z / 2 - 0.5)), Color = L.LightColors[i % #L.LightColors + 1], Material = Enum.Material.Neon, CanCollide = false })
+		if i % 4 == 0 then
+			local light = Instance.new("PointLight")
+			light.Color = bulb.Color
+			light.Range = 9
+			light.Brightness = 0.9
+			light.Parent = bulb
+		end
+	end
+end
+
 local function buildPlot(parent: Instance, index: number, center: Vector3)
 	local size = Layout.PlotSize
 	local model = Instance.new("Model")
@@ -158,6 +222,8 @@ local function buildPlot(parent: Instance, index: number, center: Vector3)
 		jarParts[i] = { Base = base, Glass = glass }
 		jarSpots[i] = CFrame.new(pos + Vector3.new(0, 4, 0))
 	end
+
+	decoratePlot(model, index, center)
 
 	local signPart = part(model, {
 		Name = "SignAnchor",
@@ -297,6 +363,52 @@ local function buildWorld(parent: Instance, index: number, world, zStart: number
 	}
 end
 
+-- Lobby: alfombra hacia las etapas, estrellitas en el piso, faroles y el título del juego flotando
+local function decorateLobby(map: Instance, totalWidth: number, hallZ: number, frontZ: number)
+	local L = GameConfig.Lobby
+	local origin = Layout.Origin
+	local rng = Random.new(42)
+	local hallStart = Layout.PlotSize.Z / 2
+
+	-- Alfombra con orillas doradas
+	local carpetLen = frontZ - hallStart
+	local carpetZ = hallStart + carpetLen / 2
+	part(map, { Name = "Carpet", Size = Vector3.new(14, 0.12, carpetLen), CFrame = CFrame.new(origin + Vector3.new(0, 0.06, carpetZ)), Color = L.Carpet, Material = Enum.Material.Fabric, CanCollide = false })
+	for _, side in { -1, 1 } do
+		part(map, { Name = "CarpetTrim", Size = Vector3.new(0.6, 0.14, carpetLen), CFrame = CFrame.new(origin + Vector3.new(side * 7.3, 0.07, carpetZ)), Color = Color3.fromRGB(255, 210, 90), Material = Enum.Material.Neon, CanCollide = false })
+	end
+
+	-- Estrellitas brillando en el piso
+	for i = 1, L.Stars do
+		local x = rng:NextNumber(-totalWidth / 2 + 3, totalWidth / 2 - 3)
+		if math.abs(x) < 9 then
+			x += if x < 0 then -9 else 9
+		end
+		part(map, { Name = "FloorStar" .. i, Size = Vector3.new(0.8, 0.1, 0.8), CFrame = CFrame.new(origin + Vector3.new(x, 0.05, rng:NextNumber(hallStart + 2, frontZ - 2))) * CFrame.Angles(0, math.rad(45), 0), Color = L.LightColors[i % #L.LightColors + 1], Material = Enum.Material.Neon, CanCollide = false })
+	end
+
+	-- Faroles a lo largo del pasillo
+	for x = -totalWidth / 2 + 12, totalWidth / 2 - 12, 24 do
+		for _, z in { hallStart + 4, frontZ - 4 } do
+			if math.abs(x) > Layout.PathWidth / 2 or z < frontZ - 5 then
+				local base = origin + Vector3.new(x, 0, z)
+				part(map, { Name = "LampPost", Size = Vector3.new(0.6, 8, 0.6), CFrame = CFrame.new(base + Vector3.new(0, 4, 0)), Color = Color3.fromRGB(40, 35, 70), CanCollide = true })
+				local globe = part(map, { Name = "LampGlobe", Shape = Enum.PartType.Ball, Size = Vector3.one * 1.8, CFrame = CFrame.new(base + Vector3.new(0, 8.6, 0)), Color = L.LampColor, Material = Enum.Material.Neon, CanCollide = false })
+				local light = Instance.new("PointLight")
+				light.Color = L.LampColor
+				light.Range = 18
+				light.Brightness = 1.3
+				light.Parent = globe
+			end
+		end
+	end
+
+	-- Título del juego flotando sobre el pasillo
+	local titleAnchor = part(map, { Name = "TitleAnchor", Size = Vector3.one, Transparency = 1, CanCollide = false, CFrame = CFrame.new(origin + Vector3.new(0, 17, hallZ)) })
+	local title = sign(titleAnchor, 0, "game.title", nil, Color3.fromRGB(255, 220, 120), UDim2.fromScale(46, 8))
+	title.Parent.MaxDistance = 160
+end
+
 function MapBuilder.build()
 	applyLighting()
 
@@ -328,7 +440,7 @@ function MapBuilder.build()
 		Name = "Hall",
 		Size = Vector3.new(totalWidth, 1, Layout.HallDepth),
 		CFrame = CFrame.new(origin + Vector3.new(0, -0.5, hallZ)),
-		Color = Colors.Hall,
+		Color = GameConfig.Lobby.HallFloor,
 	})
 	-- Piso entre cuartos y pared trasera
 	part(map, {
@@ -376,6 +488,8 @@ function MapBuilder.build()
 	spawn.CanCollide = false
 	spawn.Duration = 0
 	spawn.Parent = map
+
+	decorateLobby(map, totalWidth, hallZ, frontZ)
 
 	-- Mundos
 	local worldsFolder = Instance.new("Folder")
