@@ -121,10 +121,20 @@ function CosmeticService.refreshPillow(player: Player)
 		default.Transparency = if id then 1 else 0
 		if id and Cosmetics.Pillow[id] then
 			local at = default.CFrame
-			-- con la cama King Size la superficie está más alta (la mide ItemVisualService)
-			local surface = plot.Bed:GetAttribute("SurfaceY")
-			if type(surface) == "number" then
-				at = CFrame.new(at.Position.X, surface + 0.4, at.Position.Z) * (at - at.Position)
+			-- Con la cama King Size: medimos su altura justo donde va la almohada (rayo hacia
+			-- abajo) para apoyarla encima y que no flote ni se hunda.
+			local king = plot.Model:FindFirstChild("ItemKingBed")
+			if king then
+				local params = RaycastParams.new()
+				params.FilterType = Enum.RaycastFilterType.Include
+				params.FilterDescendantsInstances = { king }
+				local from = Vector3.new(at.Position.X, plot.Center.Y + 14, at.Position.Z)
+				local hit = workspace:Raycast(from, Vector3.new(0, -16, 0), params)
+				local surface = if hit then hit.Position.Y else plot.Bed:GetAttribute("SurfaceY")
+				if type(surface) == "number" then
+					-- un poco hundida (-0.25) para que se vea apoyada sobre la tela
+					at = CFrame.new(at.Position.X, surface + 0.4 - 0.25, at.Position.Z) * (at - at.Position)
+				end
 			end
 			local model = buildPillow(id, at)
 			model.Parent = bedModel
