@@ -166,7 +166,44 @@ local function updateIdleVisibility()
 	end
 end
 
+-- Parpadeo de luces (tubos fluorescentes, velas): apaga y prende rapidito de vez en cuando
+local function blink(part: BasePart)
+	if part:GetAttribute("Blinking") then
+		return
+	end
+	part:SetAttribute("Blinking", true)
+	local light = part:FindFirstChildWhichIsA("Light")
+	local material = part.Material
+	for _ = 1, math.random(1, 3) do
+		part.Material = Enum.Material.SmoothPlastic
+		if light then
+			light.Enabled = false
+		end
+		task.wait(0.05 + math.random() * 0.08)
+		part.Material = material
+		if light then
+			light.Enabled = true
+		end
+		task.wait(0.05 + math.random() * 0.1)
+	end
+	part:SetAttribute("Blinking", nil)
+end
+
+local function initFlicker()
+	task.spawn(function()
+		while true do
+			task.wait(0.25)
+			for _, part in CollectionService:GetTagged("Flicker") do
+				if part:IsA("BasePart") and math.random() < 0.015 then
+					task.spawn(blink, part)
+				end
+			end
+		end
+	end)
+end
+
 local function initNest()
+	initFlicker()
 	for _, tag in { "Bob", "Spin" } do
 		local spin = tag == "Spin"
 		for _, instance in CollectionService:GetTagged(tag) do

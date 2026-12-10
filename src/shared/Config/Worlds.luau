@@ -62,6 +62,7 @@ return {
 		Multiplier = 27,
 		Dreams = { "PaperPlane", "PencilDragon", "GoldStar" },
 		Theme = {
+			Style = "School",
 			Floor = Color3.fromRGB(200, 170, 120),
 			Props = { Color3.fromRGB(60, 120, 80), Color3.fromRGB(240, 240, 230), Color3.fromRGB(230, 200, 60) },
 			PropCount = 40,
@@ -77,6 +78,7 @@ return {
 		Multiplier = 80,
 		Dreams = { "StarTurtle", "NebulaOctopus", "MoonSeal" },
 		Theme = {
+			Style = "Ocean",
 			Floor = Color3.fromRGB(20, 40, 90),
 			Props = { Color3.fromRGB(80, 160, 255), Color3.fromRGB(255, 255, 200), Color3.fromRGB(150, 90, 255) },
 			PropCount = 45,
@@ -92,6 +94,7 @@ return {
 		Multiplier = 250,
 		Dreams = { "SleepyClock", "CuteGhost", "MagicLantern" },
 		Theme = {
+			Style = "Attic",
 			Floor = Color3.fromRGB(60, 45, 35),
 			Props = { Color3.fromRGB(120, 90, 60), Color3.fromRGB(255, 200, 100), Color3.fromRGB(90, 255, 120) },
 			PropCount = 45,

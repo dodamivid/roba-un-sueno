@@ -901,6 +901,578 @@ function Toys.DecorateNest(ctx)
 	nestGlow(ctx, TOY.Lamp)
 end
 
+-- Utilidad: elige un tipo de decoración por peso y lo coloca N veces
+local function scatter(ctx, kinds, count: number)
+	local rng, o = ctx.Rng, ctx.Origin
+	local total = 0
+	for _, k in kinds do
+		total += k.Weight
+	end
+	for _ = 1, count do
+		local roll = rng:NextNumber() * total
+		local chosen = kinds[1]
+		for _, k in kinds do
+			roll -= k.Weight
+			if roll <= 0 then
+				chosen = k
+				break
+			end
+		end
+		local x, z = findSpot(ctx, chosen.Size, chosen.MinX)
+		if x then
+			local y = if chosen.Height then rng:NextNumber(chosen.Height[1], chosen.Height[2]) else 0
+			chosen.Fn(ctx, o + Vector3.new(x, y, z))
+		end
+	end
+end
+
+local function pointLight(parent: Instance, color: Color3, range: number, brightness: number)
+	local light = Instance.new("PointLight")
+	light.Color = color
+	light.Range = range
+	light.Brightness = brightness
+	light.Parent = parent
+	return light
+end
+
+local function surfaceText(p: BasePart, text: string, face: Enum.NormalId, color: Color3)
+	local gui = Instance.new("SurfaceGui")
+	gui.Face = face
+	gui.LightInfluence = 0.2
+	gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+	gui.PixelsPerStud = 25
+	local t = Instance.new("TextLabel")
+	t.BackgroundTransparency = 1
+	t.Size = UDim2.fromScale(1, 1)
+	t.Font = Enum.Font.PermanentMarker
+	t.TextScaled = true
+	t.Text = text
+	t.TextColor3 = color
+	t.Parent = gui
+	gui.Parent = p
+end
+
+-- ===== Estilo School (Escuela Infinita) =====
+
+local School = {}
+
+local SCH = {
+	TileA = Color3.fromRGB(235, 235, 230),
+	TileB = Color3.fromRGB(45, 45, 55),
+	Locker = { Color3.fromRGB(70, 110, 170), Color3.fromRGB(60, 150, 150) },
+	LockerDark = Color3.fromRGB(30, 35, 50),
+	DeskTop = Color3.fromRGB(200, 160, 110),
+	Metal = Color3.fromRGB(140, 145, 155),
+	Board = Color3.fromRGB(40, 80, 60),
+	BoardFrame = Color3.fromRGB(150, 100, 60),
+	Chalk = Color3.fromRGB(240, 240, 230),
+	Paper = Color3.fromRGB(250, 250, 245),
+	Pencil = Color3.fromRGB(250, 200, 50),
+	Eraser = Color3.fromRGB(255, 140, 160),
+	Fluor = Color3.fromRGB(220, 240, 255),
+	Apple = Color3.fromRGB(220, 30, 40),
+}
+local BOARD_TEXT = { "2+2=5", "?!?", "EXAM", "∞", "A+B=?", "ZZZ", "π=4", "F-" }
+
+local function desk(ctx, base: Vector3)
+	local rng = ctx.Rng
+	local floating = rng:NextNumber() < 0.5
+	local root = CFrame.new(base + Vector3.new(0, if floating then rng:NextNumber(4, 10) else 0, 0))
+		* CFrame.Angles(if floating then rng:NextNumber(-0.8, 0.8) else 0, rng:NextNumber(0, math.pi * 2), if floating then rng:NextNumber(-0.8, 0.8) else 0)
+	ctx.Part({ Name = "DeskTop", Size = Vector3.new(4, 0.3, 2.6), CFrame = root * CFrame.new(0, 2.6, 0), Color = SCH.DeskTop, Material = Enum.Material.Wood, CanCollide = not floating })
+	for _, lx in { -1.8, 1.8 } do
+		for _, lz in { -1.1, 1.1 } do
+			ctx.Part({ Name = "DeskLeg", Size = Vector3.new(0.2, 2.5, 0.2), CFrame = root * CFrame.new(lx, 1.25, lz), Color = SCH.Metal, Material = Enum.Material.Metal, CanCollide = false })
+		end
+	end
+	ctx.Part({ Name = "ChairSeat", Size = Vector3.new(2, 0.25, 2), CFrame = root * CFrame.new(0, 1.6, 2.4), Color = SCH.DeskTop, Material = Enum.Material.Wood, CanCollide = false })
+	ctx.Part({ Name = "ChairBack", Size = Vector3.new(2, 1.6, 0.2), CFrame = root * CFrame.new(0, 2.5, 3.4), Color = SCH.DeskTop, Material = Enum.Material.Wood, CanCollide = false })
+end
+
+local function chalkboard(ctx, base: Vector3)
+	local rng = ctx.Rng
+	local root = CFrame.new(base) * CFrame.Angles(0, rng:NextNumber(-0.6, 0.6), 0)
+	local board = ctx.Part({ Name = "Chalkboard", Size = Vector3.new(7, 4.5, 0.3), CFrame = root * CFrame.new(0, 4.5, 0), Color = SCH.Board, Material = Enum.Material.Slate, CanCollide = true })
+	ctx.Part({ Name = "BoardFrame", Size = Vector3.new(7.6, 5.1, 0.25), CFrame = root * CFrame.new(0, 4.5, 0.1), Color = SCH.BoardFrame, Material = Enum.Material.Wood, CanCollide = false })
+	surfaceText(board, pick(rng, BOARD_TEXT), Enum.NormalId.Front, SCH.Chalk)
+	for _, lx in { -2.8, 2.8 } do
+		ctx.Part({ Name = "BoardLeg", Size = Vector3.new(0.3, 4.5, 0.3), CFrame = root * CFrame.new(lx, 1.1, 0.2), Color = SCH.BoardFrame, CanCollide = false })
+	end
+end
+
+local function wallClock(ctx, center: Vector3)
+	local rng = ctx.Rng
+	local root = CFrame.new(center) * CFrame.Angles(rng:NextNumber(-0.3, 0.3), rng:NextNumber(-0.6, 0.6), 0)
+	ctx.Part({ Name = "ClockFace", Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.4, 3.2, 3.2), CFrame = root * CFrame.Angles(0, math.rad(90), 0), Color = SCH.Paper, CanCollide = false })
+	ctx.Part({ Name = "ClockRim", Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.3, 3.6, 3.6), CFrame = root * CFrame.new(0, 0, 0.1) * CFrame.Angles(0, math.rad(90), 0), Color = SCH.Apple, CanCollide = false })
+	for i, len in { 1.1, 1.4 } do
+		ctx.Part({ Name = "ClockHand", Size = Vector3.new(0.12, len, 0.1), CFrame = root * CFrame.new(0, 0, -0.25) * CFrame.Angles(0, 0, rng:NextNumber(0, math.pi * 2)) * CFrame.new(0, len / 2, 0), Color = if i == 1 then SCH.LockerDark else SCH.Apple, CanCollide = false })
+	end
+end
+
+local function flyingPapers(ctx, center: Vector3)
+	local rng = ctx.Rng
+	for _ = 1, rng:NextInteger(4, 7) do
+		ctx.Part({
+			Name = "TestPaper",
+			Size = Vector3.new(1.4, 0.05, 1.9),
+			CFrame = CFrame.new(center + Vector3.new(rng:NextNumber(-3, 3), rng:NextNumber(-2, 2), rng:NextNumber(-3, 3)))
+				* CFrame.Angles(rng:NextNumber(-1, 1), rng:NextNumber(0, math.pi), rng:NextNumber(-1, 1)),
+			Color = SCH.Paper,
+			CanCollide = false,
+		})
+	end
+end
+
+local function giantPencil(ctx, base: Vector3)
+	local rng = ctx.Rng
+	local h = rng:NextNumber(9, 14)
+	local root = CFrame.new(base) * CFrame.Angles(rng:NextNumber(-0.25, 0.25), 0, rng:NextNumber(-0.25, 0.25))
+	ctx.Part({ Name = "PencilBody", Shape = Enum.PartType.Cylinder, Size = Vector3.new(h, 1.6, 1.6), CFrame = root * CFrame.new(0, h / 2 + 1, 0) * UP, Color = SCH.Pencil, CanCollide = true })
+	ctx.Part({ Name = "PencilBand", Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.6, 1.7, 1.7), CFrame = root * CFrame.new(0, h + 1.2, 0) * UP, Color = SCH.Metal, Material = Enum.Material.Metal, CanCollide = false })
+	ctx.Part({ Name = "PencilEraser", Shape = Enum.PartType.Cylinder, Size = Vector3.new(1, 1.6, 1.6), CFrame = root * CFrame.new(0, h + 2, 0) * UP, Color = SCH.Eraser, CanCollide = false })
+	ctx.Part({ Name = "PencilWood", Shape = Enum.PartType.Ball, Size = Vector3.one * 1.5, CFrame = root * CFrame.new(0, 0.9, 0), Color = SCH.DeskTop, CanCollide = false })
+	ctx.Part({ Name = "PencilTip", Shape = Enum.PartType.Ball, Size = Vector3.one * 0.6, CFrame = root * CFrame.new(0, 0.2, 0), Color = SCH.LockerDark, CanCollide = false })
+end
+
+local function bookStack(ctx, base: Vector3)
+	local rng = ctx.Rng
+	local y = 0
+	for _ = 1, rng:NextInteger(3, 6) do
+		local h = rng:NextNumber(0.5, 0.9)
+		ctx.Part({ Name = "Book", Size = Vector3.new(rng:NextNumber(2, 2.8), h, rng:NextNumber(2.8, 3.4)), CFrame = CFrame.new(base + Vector3.new(0, y + h / 2, 0)) * CFrame.Angles(0, rng:NextNumber(-0.4, 0.4), 0), Color = pick(rng, TOY_COLORS), CanCollide = true })
+		y += h
+	end
+end
+
+function School.Decorate(ctx)
+	local o, w = ctx.Origin, ctx.Width
+	-- Piso de mosaico tipo ajedrez
+	local tile = 7
+	local cols = math.floor(w / tile)
+	local rows = math.floor(ctx.Length / tile)
+	for c = 0, cols - 1 do
+		for r = 0, rows - 1 do
+			if (c + r) % 2 == 0 then
+				ctx.Part({
+					Name = "Tile",
+					Size = Vector3.new(tile, 0.06, tile),
+					CFrame = CFrame.new(o + Vector3.new(-w / 2 + (c + 0.5) * tile, 0.03, ctx.ZStart + (r + 0.5) * tile)),
+					Color = SCH.TileB,
+					CanCollide = false,
+				})
+			end
+		end
+	end
+	if ctx.Floor then
+		ctx.Floor.Color = SCH.TileA
+	end
+
+	-- Casilleros pegados a las paredes
+	for _, side in { -1, 1 } do
+		local x = side * (w / 2 - 1.3)
+		local i = 0
+		for z = ctx.ZStart + 2, ctx.ZStart + ctx.Length - 2, 2.7 do
+			i += 1
+			if not ctx.Blocked(x, z, 2.6) then
+				local color = SCH.Locker[(i % 2) + 1]
+				local locker = ctx.Part({ Name = "Locker", Size = Vector3.new(2.4, 7, 2.5), CFrame = CFrame.new(o + Vector3.new(x, 3.5, z)), Color = color, Material = Enum.Material.Metal, CanCollide = true })
+				for v = 0, 2 do
+					ctx.Part({ Name = "Vent", Size = Vector3.new(0.1, 0.12, 1.4), CFrame = CFrame.new(o + Vector3.new(x - side * 1.22, 6 - v * 0.3, z)), Color = SCH.LockerDark, CanCollide = false })
+				end
+				if ctx.Rng:NextNumber() < 0.2 then
+					-- Casillero abierto con hojas saliendo
+					locker.Color = SCH.LockerDark
+					ctx.Part({ Name = "LockerDoor", Size = Vector3.new(0.15, 6.8, 2.4), CFrame = CFrame.new(o + Vector3.new(x - side * 2.2, 3.5, z + 1.2)) * CFrame.Angles(0, math.rad(side * 70), 0), Color = color, Material = Enum.Material.Metal, CanCollide = false })
+					flyingPapers(ctx, o + Vector3.new(x - side * 2.5, 2, z))
+				end
+			end
+		end
+	end
+
+	-- Lámparas fluorescentes del techo (parpadean en el cliente)
+	for z = ctx.ZStart + 8, ctx.ZStart + ctx.Length - 4, 14 do
+		for _, x in { -14, 14 } do
+			local tube = ctx.Part({ Name = "FluorTube", Size = Vector3.new(1, 0.4, 7), CFrame = CFrame.new(o + Vector3.new(x, 14, z)), Color = SCH.Fluor, Material = Enum.Material.Neon, CanCollide = false })
+			tube:AddTag("Flicker")
+			pointLight(tube, SCH.Fluor, 20, 1.2)
+		end
+	end
+
+	scatter(ctx, {
+		{ Fn = desk, Size = 6, Weight = 4, MinX = 14 },
+		{ Fn = chalkboard, Size = 8, Weight = 2, MinX = 16 },
+		{ Fn = wallClock, Size = 4, Weight = 2, Height = { 8, 14 } },
+		{ Fn = flyingPapers, Size = 6, Weight = 3, Height = { 5, 12 } },
+		{ Fn = giantPencil, Size = 3, Weight = 2 },
+		{ Fn = bookStack, Size = 4, Weight = 2 },
+	}, ctx.World.Theme.PropCount)
+end
+
+function School.DecorateNest(ctx)
+	local c = ctx.NestPosition
+	local top = c.Y + Layout.NestSize.Y / 2
+	ctx.Nest.Color = SCH.DeskTop
+	ctx.Nest.Material = Enum.Material.Wood
+	-- Escritorio del maestro detrás del nido
+	local deskPos = Vector3.new(c.X, 0, c.Z + NestCfg.RingRadius + 1)
+	ctx.Part({ Name = "TeacherDesk", Size = Vector3.new(10, 3.4, 3), CFrame = CFrame.new(deskPos + Vector3.new(0, 1.7, 0)), Color = SCH.BoardFrame, Material = Enum.Material.Wood, CanCollide = false })
+	ctx.Part({ Name = "TeacherDeskTop", Size = Vector3.new(10.6, 0.3, 3.4), CFrame = CFrame.new(deskPos + Vector3.new(0, 3.5, 0)), Color = SCH.DeskTop, Material = Enum.Material.Wood, CanCollide = false })
+	-- Manzana
+	ball(ctx, "Apple", 1.2, deskPos + Vector3.new(-3, 4.25, 0), SCH.Apple, { CanCollide = false })
+	ctx.Part({ Name = "AppleLeaf", Size = Vector3.new(0.4, 0.08, 0.25), CFrame = CFrame.new(deskPos + Vector3.new(-2.8, 4.95, 0)) * CFrame.Angles(0, 0, math.rad(30)), Color = Color3.fromRGB(80, 180, 80), CanCollide = false })
+	-- Pila de libros
+	bookStack(ctx, deskPos + Vector3.new(0.5, 3.65, 0))
+	-- Globo terráqueo
+	cylinder(ctx, "GlobeStand", 0.8, 0.3, deskPos + Vector3.new(3.4, 4.05, 0), SCH.Metal, { CanCollide = false })
+	ball(ctx, "Globe", 1.6, deskPos + Vector3.new(3.4, 5.2, 0), Color3.fromRGB(70, 140, 220), { CanCollide = false })
+	ball(ctx, "GlobeLand", 0.9, deskPos + Vector3.new(3.15, 5.4, -0.35), Color3.fromRGB(90, 180, 90), { CanCollide = false })
+	-- Hojas de examen regadas sobre el nido
+	for i = 1, 6 do
+		local a = i * 1.05
+		ctx.Part({ Name = "NestPaper" .. i, Size = Vector3.new(1.4, 0.05, 1.9), CFrame = CFrame.new(c.X + math.cos(a) * 4, top + 0.05, c.Z + math.sin(a) * 4) * CFrame.Angles(0, a, 0), Color = SCH.Paper, CanCollide = false })
+	end
+	nestGlow(ctx, SCH.Fluor)
+end
+
+-- ===== Estilo Ocean (Océano de Estrellas) =====
+
+local Ocean = {}
+
+local OCN = {
+	Sand = Color3.fromRGB(25, 35, 80),
+	Coral = { Color3.fromRGB(255, 90, 160), Color3.fromRGB(255, 160, 70), Color3.fromRGB(130, 90, 255), Color3.fromRGB(60, 230, 200) },
+	Algae = Color3.fromRGB(90, 255, 150),
+	Bubble = Color3.fromRGB(180, 230, 255),
+	Jelly = Color3.fromRGB(220, 150, 255),
+	Shell = Color3.fromRGB(255, 220, 230),
+	ShellRidge = Color3.fromRGB(240, 180, 200),
+	Pearl = Color3.fromRGB(255, 255, 255),
+	Star = Color3.fromRGB(255, 250, 200),
+	Starfish = Color3.fromRGB(255, 130, 70),
+	Planets = { Color3.fromRGB(255, 180, 90), Color3.fromRGB(120, 200, 255), Color3.fromRGB(200, 120, 255) },
+}
+
+local function coral(ctx, base: Vector3)
+	local rng = ctx.Rng
+	local color = pick(rng, OCN.Coral)
+	local function branch(from: Vector3, len: number, depth: number, tilt: CFrame)
+		local cf = CFrame.new(from) * tilt
+		local tip = (cf * CFrame.new(0, len, 0)).Position
+		ctx.Part({ Name = "Coral", Shape = Enum.PartType.Cylinder, Size = Vector3.new(len, 0.7, 0.7), CFrame = cf * CFrame.new(0, len / 2, 0) * UP, Color = color, Material = Enum.Material.Neon, CanCollide = false })
+		ball(ctx, "CoralTip", 0.9, tip, color, { Material = Enum.Material.Neon, CanCollide = false })
+		if depth > 0 then
+			for _ = 1, 2 do
+				branch(tip, len * 0.7, depth - 1, tilt * CFrame.Angles(rng:NextNumber(-0.7, 0.7), rng:NextNumber(0, math.pi), rng:NextNumber(-0.7, 0.7)))
+			end
+		end
+	end
+	branch(base, rng:NextNumber(2.5, 4), 2, CFrame.identity)
+	pointLight(ctx.Part({ Name = "CoralGlow", Size = Vector3.one * 0.2, CFrame = CFrame.new(base + Vector3.new(0, 3, 0)), Transparency = 1, CanCollide = false }), color, 12, 1)
+end
+
+local function algae(ctx, base: Vector3)
+	local rng = ctx.Rng
+	for s = 1, rng:NextInteger(3, 5) do
+		local offset = Vector3.new(rng:NextNumber(-1.5, 1.5), 0, rng:NextNumber(-1.5, 1.5))
+		local h = 0
+		for seg = 1, rng:NextInteger(4, 7) do
+			local sway = math.sin(seg * 0.9 + s) * 0.35
+			ctx.Part({ Name = "Algae", Size = Vector3.new(0.4, 1.4, 0.2), CFrame = CFrame.new(base + offset + Vector3.new(sway, h + 0.7, 0)) * CFrame.Angles(0, 0, sway * 0.6), Color = OCN.Algae, Material = Enum.Material.Neon, Transparency = 0.15, CanCollide = false })
+			h += 1.3
+		end
+	end
+end
+
+local function bubbles(ctx, base: Vector3)
+	local rng = ctx.Rng
+	local y = 1
+	for _ = 1, rng:NextInteger(6, 10) do
+		local s = rng:NextNumber(0.5, 1.4)
+		ball(ctx, "Bubble", s, base + Vector3.new(rng:NextNumber(-0.6, 0.6), y, rng:NextNumber(-0.6, 0.6)), OCN.Bubble, { Material = Enum.Material.Glass, Transparency = 0.5, CanCollide = false })
+		y += rng:NextNumber(1.5, 3)
+	end
+end
+
+local function miniJelly(ctx, center: Vector3)
+	local rng = ctx.Rng
+	local s = rng:NextNumber(1.6, 2.6)
+	ball(ctx, "JellyDome", s, center, OCN.Jelly, { Material = Enum.Material.Glass, Transparency = 0.3, CanCollide = false })
+	for i = 1, 5 do
+		local a = i / 5 * math.pi * 2
+		ctx.Part({ Name = "Tentacle", Size = Vector3.new(0.12, s * 1.3, 0.12), CFrame = CFrame.new(center + Vector3.new(math.cos(a) * s * 0.25, -s * 0.8, math.sin(a) * s * 0.25)) * CFrame.Angles(math.sin(a) * 0.2, 0, math.cos(a) * 0.2), Color = OCN.Jelly, Material = Enum.Material.Neon, CanCollide = false })
+	end
+	pointLight(ctx.Part({ Name = "JellyGlow", Size = Vector3.one * 0.2, CFrame = CFrame.new(center), Transparency = 1, CanCollide = false }), OCN.Jelly, 8, 0.8)
+end
+
+local function giantShell(ctx, base: Vector3)
+	local rng = ctx.Rng
+	local root = CFrame.new(base) * CFrame.Angles(0, rng:NextNumber(0, math.pi * 2), 0)
+	for i = -3, 3 do
+		ctx.Part({ Name = "ShellRib", Size = Vector3.new(0.9, 0.9, 5), CFrame = root * CFrame.Angles(0, math.rad(i * 18), 0) * CFrame.new(0, 0.6, -2) * CFrame.Angles(math.rad(-15), 0, 0), Color = if i % 2 == 0 then OCN.Shell else OCN.ShellRidge, CanCollide = false })
+	end
+	ball(ctx, "ShellBase", 1.6, (root * CFrame.new(0, 0.6, 0.2)).Position, OCN.ShellRidge, { CanCollide = true })
+end
+
+local function miniPlanet(ctx, center: Vector3)
+	local rng = ctx.Rng
+	local s = rng:NextNumber(2, 4)
+	local color = pick(rng, OCN.Planets)
+	ball(ctx, "Planet", s, center, color, { CanCollide = false })
+	ctx.Part({ Name = "PlanetRing", Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.15, s * 1.8, s * 1.8), CFrame = CFrame.new(center) * CFrame.Angles(rng:NextNumber(-0.5, 0.5), 0, math.rad(90) + rng:NextNumber(-0.4, 0.4)), Color = Color3.new(1, 1, 1):Lerp(color, 0.4), Material = Enum.Material.Neon, Transparency = 0.3, CanCollide = false })
+end
+
+local function starfish(ctx, base: Vector3)
+	local rng = ctx.Rng
+	local yaw = rng:NextNumber(0, math.pi * 2)
+	for i = 1, 5 do
+		local a = yaw + i / 5 * math.pi * 2
+		ctx.Part({ Name = "StarfishArm", Size = Vector3.new(0.7, 0.3, 1.6), CFrame = CFrame.new(base + Vector3.new(math.cos(a) * 0.8, 0.15, math.sin(a) * 0.8)) * CFrame.Angles(0, -a + math.pi / 2, 0), Color = OCN.Starfish, CanCollide = false })
+	end
+end
+
+function Ocean.Decorate(ctx)
+	local o, rng = ctx.Origin, ctx.Rng
+	if ctx.Floor then
+		ctx.Floor.Color = OCN.Sand
+		ctx.Floor.Material = Enum.Material.Sand
+	end
+	-- Arena con estrellitas brillando
+	for i = 1, 60 do
+		local x, z = findSpot(ctx, 1, 0.5)
+		if x then
+			ctx.Part({ Name = "SandStar" .. i, Size = Vector3.new(0.4, 0.06, 0.4), CFrame = CFrame.new(o + Vector3.new(x, 0.03, z)) * CFrame.Angles(0, math.rad(45), 0), Color = OCN.Star, Material = Enum.Material.Neon, CanCollide = false })
+		end
+	end
+	-- Camino de arena más clarita al centro
+	ctx.Part({ Name = "SandPath", Size = Vector3.new(14, 0.08, ctx.Length), CFrame = CFrame.new(o + Vector3.new(0, 0.04, ctx.ZStart + ctx.Length / 2)), Color = Color3.fromRGB(50, 70, 140), Material = Enum.Material.Sand, CanCollide = false })
+	-- Paredes como agua profunda
+	for _, child in ctx.Folder:GetChildren() do
+		if child.Name == "Wall" and child:IsA("BasePart") then
+			child.Color = Color3.fromRGB(20, 50, 120)
+			child.Material = Enum.Material.Glass
+			child.Transparency = 0.5
+		end
+	end
+	scatter(ctx, {
+		{ Fn = coral, Size = 5, Weight = 4 },
+		{ Fn = algae, Size = 4, Weight = 3 },
+		{ Fn = bubbles, Size = 3, Weight = 3 },
+		{ Fn = miniJelly, Size = 4, Weight = 3, Height = { 6, 18 } },
+		{ Fn = giantShell, Size = 6, Weight = 2 },
+		{ Fn = miniPlanet, Size = 6, Weight = 2, Height = { 14, 26 } },
+		{ Fn = starfish, Size = 3, Weight = 2 },
+	}, ctx.World.Theme.PropCount)
+	local _ = rng
+end
+
+function Ocean.DecorateNest(ctx)
+	local c = ctx.NestPosition
+	local top = c.Y + Layout.NestSize.Y / 2
+	ctx.Nest.Color = OCN.Shell
+	ctx.Nest.Material = Enum.Material.SmoothPlastic
+	-- Concha gigante abierta: tapa con costillas levantada detrás
+	local hinge = Vector3.new(c.X, top, c.Z + NestCfg.RingRadius)
+	for i = -4, 4 do
+		ctx.Part({
+			Name = "ClamRib",
+			Size = Vector3.new(1.4, 0.6, 9),
+			CFrame = CFrame.new(hinge) * CFrame.Angles(math.rad(-65), 0, 0) * CFrame.Angles(0, math.rad(i * 9), 0) * CFrame.new(0, 0, -4.5),
+			Color = if i % 2 == 0 then OCN.Shell else OCN.ShellRidge,
+			CanCollide = false,
+		})
+	end
+	-- Perla brillante
+	local pearl = ball(ctx, "Pearl", 1.6, Vector3.new(c.X + 2.5, top + 0.8, c.Z + 2), OCN.Pearl, { Material = Enum.Material.Neon, CanCollide = false })
+	pointLight(pearl, OCN.Pearl, 14, 1.2)
+	-- Corales alrededor
+	for i = 1, 5 do
+		local a = math.rad(200 + i * 28)
+		coral(ctx, Vector3.new(c.X + math.cos(a) * 9.5, 0, c.Z + math.sin(a) * 9.5 + 3))
+	end
+	nestGlow(ctx, Color3.fromRGB(150, 220, 255))
+end
+
+-- ===== Estilo Attic (El Ático) =====
+
+local Attic = {}
+
+local ATC = {
+	Plank = Color3.fromRGB(85, 60, 45),
+	PlankDark = Color3.fromRGB(60, 42, 32),
+	Beam = Color3.fromRGB(70, 50, 38),
+	Box = Color3.fromRGB(160, 125, 85),
+	BoxTape = Color3.fromRGB(190, 160, 110),
+	Sheet = Color3.fromRGB(225, 225, 230),
+	Frame = Color3.fromRGB(120, 85, 40),
+	Mirror = Color3.fromRGB(170, 190, 200),
+	Horse = Color3.fromRGB(200, 160, 120),
+	Mane = Color3.fromRGB(120, 60, 40),
+	Wax = Color3.fromRGB(245, 235, 210),
+	Flame = Color3.fromRGB(255, 170, 60),
+	Web = Color3.fromRGB(230, 230, 240),
+	Moon = Color3.fromRGB(190, 210, 255),
+	Trunk = Color3.fromRGB(90, 55, 35),
+	Metal = Color3.fromRGB(150, 130, 90),
+	Evil = Color3.fromRGB(120, 255, 80),
+}
+
+local function boxStack(ctx, base: Vector3)
+	local rng = ctx.Rng
+	local y = 0
+	for _ = 1, rng:NextInteger(1, 3) do
+		local s = Vector3.new(rng:NextNumber(3, 4.5), rng:NextNumber(2.2, 3.2), rng:NextNumber(3, 4.5))
+		local cf = CFrame.new(base + Vector3.new(rng:NextNumber(-0.4, 0.4), y + s.Y / 2, rng:NextNumber(-0.4, 0.4))) * CFrame.Angles(0, rng:NextNumber(-0.4, 0.4), 0)
+		ctx.Part({ Name = "Box", Size = s, CFrame = cf, Color = ATC.Box, Material = Enum.Material.Cardboard, CanCollide = true })
+		ctx.Part({ Name = "BoxTape", Size = Vector3.new(0.5, 0.05, s.Z + 0.02), CFrame = cf * CFrame.new(0, s.Y / 2 + 0.02, 0), Color = ATC.BoxTape, CanCollide = false })
+		y += s.Y
+	end
+end
+
+-- Mueble tapado con sábana (parece fantasma)
+local function sheetFurniture(ctx, base: Vector3)
+	local rng = ctx.Rng
+	local h = rng:NextNumber(3.5, 6)
+	local w = rng:NextNumber(3, 5)
+	local root = CFrame.new(base) * CFrame.Angles(0, rng:NextNumber(0, math.pi * 2), 0)
+	ctx.Part({ Name = "SheetBody", Size = Vector3.new(w, h, w * 0.8), CFrame = root * CFrame.new(0, h / 2, 0), Color = ATC.Sheet, Material = Enum.Material.Fabric, CanCollide = true })
+	ball(ctx, "SheetTop", w * 0.75, (root * CFrame.new(0, h, 0)).Position, ATC.Sheet, { Material = Enum.Material.Fabric, CanCollide = false })
+	ctx.Part({ Name = "SheetHem", Size = Vector3.new(w + 0.6, 0.6, w * 0.8 + 0.6), CFrame = root * CFrame.new(0, 0.3, 0), Color = ATC.Sheet, Material = Enum.Material.Fabric, CanCollide = false })
+end
+
+local function oldMirror(ctx, base: Vector3)
+	local rng = ctx.Rng
+	local root = CFrame.new(base) * CFrame.Angles(0, rng:NextNumber(-0.7, 0.7), math.rad(rng:NextNumber(-8, 8)))
+	ctx.Part({ Name = "MirrorFrame", Size = Vector3.new(3.6, 6.4, 0.4), CFrame = root * CFrame.new(0, 3.4, 0), Color = ATC.Frame, Material = Enum.Material.Wood, CanCollide = true })
+	ctx.Part({ Name = "MirrorGlass", Size = Vector3.new(3, 5.8, 0.1), CFrame = root * CFrame.new(0, 3.4, -0.22), Color = ATC.Mirror, Material = Enum.Material.Glass, Reflectance = 0.5, CanCollide = false })
+end
+
+local function rockingHorse(ctx, base: Vector3)
+	local rng = ctx.Rng
+	local root = CFrame.new(base) * CFrame.Angles(0, rng:NextNumber(0, math.pi * 2), 0)
+	ctx.Part({ Name = "HorseBody", Size = Vector3.new(1.6, 1.6, 3.6), CFrame = root * CFrame.new(0, 2.6, 0), Color = ATC.Horse, Material = Enum.Material.Wood, CanCollide = false })
+	ctx.Part({ Name = "HorseNeck", Size = Vector3.new(1.1, 2, 1.1), CFrame = root * CFrame.new(0, 3.8, -1.6) * CFrame.Angles(math.rad(-25), 0, 0), Color = ATC.Horse, Material = Enum.Material.Wood, CanCollide = false })
+	ctx.Part({ Name = "HorseHead", Size = Vector3.new(1, 1, 2), CFrame = root * CFrame.new(0, 4.8, -2.4), Color = ATC.Horse, Material = Enum.Material.Wood, CanCollide = false })
+	ctx.Part({ Name = "HorseMane", Size = Vector3.new(0.3, 1.8, 1), CFrame = root * CFrame.new(0, 4.2, -1.2) * CFrame.Angles(math.rad(-25), 0, 0), Color = ATC.Mane, CanCollide = false })
+	for _, lx in { -0.6, 0.6 } do
+		for _, lz in { -1.3, 1.3 } do
+			ctx.Part({ Name = "HorseLeg", Size = Vector3.new(0.35, 1.6, 0.35), CFrame = root * CFrame.new(lx, 1.2, lz), Color = ATC.Horse, CanCollide = false })
+		end
+		-- balancín curvo (3 tramos)
+		for k = -1, 1 do
+			ctx.Part({ Name = "Rocker", Size = Vector3.new(0.3, 0.3, 2), CFrame = root * CFrame.new(lx, 0.35 + math.abs(k) * 0.3, k * 1.8) * CFrame.Angles(math.rad(-k * 18), 0, 0), Color = ATC.Frame, Material = Enum.Material.Wood, CanCollide = false })
+		end
+	end
+end
+
+local function candle(ctx, base: Vector3)
+	local rng = ctx.Rng
+	local h = rng:NextNumber(0.8, 1.6)
+	cylinder(ctx, "CandleWax", h, 0.6, base + Vector3.new(0, h / 2, 0), ATC.Wax, { CanCollide = false })
+	local flame = ball(ctx, "CandleFlame", 0.4, base + Vector3.new(0, h + 0.3, 0), ATC.Flame, { Material = Enum.Material.Neon, CanCollide = false })
+	pointLight(flame, ATC.Flame, 10, 1)
+	flame:AddTag("Flicker")
+end
+
+local function oldTrunk(ctx, base: Vector3)
+	local rng = ctx.Rng
+	local root = CFrame.new(base) * CFrame.Angles(0, rng:NextNumber(0, math.pi * 2), 0)
+	ctx.Part({ Name = "Trunk", Size = Vector3.new(4.5, 2.4, 2.6), CFrame = root * CFrame.new(0, 1.2, 0), Color = ATC.Trunk, Material = Enum.Material.Wood, CanCollide = true })
+	ctx.Part({ Name = "TrunkLid", Shape = Enum.PartType.Cylinder, Size = Vector3.new(4.5, 2.6, 2.6), CFrame = root * CFrame.new(0, 2.4, 0), Color = ATC.Trunk, Material = Enum.Material.Wood, CanCollide = false })
+	for _, bx in { -1.6, 1.6 } do
+		ctx.Part({ Name = "TrunkBand", Size = Vector3.new(0.3, 3.8, 2.7), CFrame = root * CFrame.new(bx, 1.9, 0), Color = ATC.Metal, Material = Enum.Material.Metal, CanCollide = false })
+	end
+end
+
+function Attic.Decorate(ctx)
+	local o, w = ctx.Origin, ctx.Width
+	if ctx.Floor then
+		ctx.Floor.Color = ATC.Plank
+		ctx.Floor.Material = Enum.Material.WoodPlanks
+	end
+	-- Juntas de tablones
+	for x = -w / 2 + 3, w / 2 - 3, 3.5 do
+		ctx.Part({ Name = "PlankSeam", Size = Vector3.new(0.12, 0.05, ctx.Length), CFrame = CFrame.new(o + Vector3.new(x, 0.03, ctx.ZStart + ctx.Length / 2)), Color = ATC.PlankDark, CanCollide = false })
+	end
+	-- Paredes de madera vieja y vigas del techo con telarañas
+	for _, child in ctx.Folder:GetChildren() do
+		if child.Name == "Wall" and child:IsA("BasePart") then
+			child.Color = ATC.PlankDark
+			child.Material = Enum.Material.WoodPlanks
+			child.Transparency = 0
+		end
+	end
+	for z = ctx.ZStart + 6, ctx.ZStart + ctx.Length - 4, 12 do
+		ctx.Part({ Name = "Beam", Size = Vector3.new(w + 2, 1.4, 1.4), CFrame = CFrame.new(o + Vector3.new(0, 13.5, z)), Color = ATC.Beam, Material = Enum.Material.Wood, CanCollide = false })
+		for _, side in { -1, 1 } do
+			-- telaraña en la esquina viga-pared
+			for k = 0, 2 do
+				ctx.Part({
+					Name = "Web",
+					Size = Vector3.new(0.05, 3.2 - k * 0.8, 0.05),
+					CFrame = CFrame.new(o + Vector3.new(side * (w / 2 - 1.5), 12, z)) * CFrame.Angles(0, 0, math.rad(side * (30 + k * 25))),
+					Color = ATC.Web,
+					Material = Enum.Material.Neon,
+					Transparency = 0.4,
+					CanCollide = false,
+				})
+			end
+		end
+	end
+	-- Ventanas redondas con luz de luna
+	for _, side in { -1, 1 } do
+		for _, frac in { 0.3, 0.75 } do
+			local pos = o + Vector3.new(side * (w / 2 - 0.2), 8, ctx.ZStart + ctx.Length * frac)
+			local win = ctx.Part({ Name = "MoonWindow", Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.3, 5, 5), CFrame = CFrame.new(pos), Color = ATC.Moon, Material = Enum.Material.Neon, Transparency = 0.2, CanCollide = false })
+			ctx.Part({ Name = "WindowFrame", Size = Vector3.new(0.35, 5, 0.3), CFrame = CFrame.new(pos), Color = ATC.Beam, CanCollide = false })
+			ctx.Part({ Name = "WindowFrame", Size = Vector3.new(0.35, 0.3, 5), CFrame = CFrame.new(pos), Color = ATC.Beam, CanCollide = false })
+			pointLight(win, ATC.Moon, 24, 1.3)
+		end
+	end
+	scatter(ctx, {
+		{ Fn = boxStack, Size = 5, Weight = 4 },
+		{ Fn = sheetFurniture, Size = 6, Weight = 3 },
+		{ Fn = oldMirror, Size = 4, Weight = 1, MinX = 18 },
+		{ Fn = rockingHorse, Size = 5, Weight = 2 },
+		{ Fn = candle, Size = 2, Weight = 3 },
+		{ Fn = oldTrunk, Size = 5, Weight = 2 },
+	}, ctx.World.Theme.PropCount)
+end
+
+function Attic.DecorateNest(ctx)
+	local c = ctx.NestPosition
+	local top = c.Y + Layout.NestSize.Y / 2
+	local rng = ctx.Rng
+	ctx.Nest.Color = ATC.Sheet
+	ctx.Nest.Material = Enum.Material.Fabric
+	-- Cama vieja: cabecera detrás, postes y sábanas revueltas
+	local back = c.Z + NestCfg.RingRadius + 0.5
+	ctx.Part({ Name = "OldHeadboard", Size = Vector3.new(14, 6, 0.8), CFrame = CFrame.new(c.X, 3, back), Color = ATC.Frame, Material = Enum.Material.Wood, CanCollide = false })
+	for _, side in { -1, 1 } do
+		cylinder(ctx, "BedPost", 7.5, 0.8, Vector3.new(c.X + side * 7, 3.75, back), ATC.Beam, { Material = Enum.Material.Wood, CanCollide = false })
+		ball(ctx, "BedPostKnob", 1.1, Vector3.new(c.X + side * 7, 7.7, back), ATC.Beam, { Material = Enum.Material.Wood, CanCollide = false })
+	end
+	for i = 1, 6 do
+		ctx.Part({
+			Name = "MessySheet" .. i,
+			Size = Vector3.new(rng:NextNumber(3, 5), 0.5, rng:NextNumber(2, 4)),
+			CFrame = CFrame.new(c.X + rng:NextNumber(-5, 5), top + 0.3, c.Z + rng:NextNumber(-4, 4)) * CFrame.Angles(rng:NextNumber(-0.3, 0.3), rng:NextNumber(0, math.pi), rng:NextNumber(-0.3, 0.3)),
+			Color = if i % 2 == 0 then ATC.Sheet else Color3.fromRGB(200, 195, 210),
+			Material = Enum.Material.Fabric,
+			CanCollide = false,
+		})
+	end
+	ctx.Part({ Name = "OldPillow", Size = Vector3.new(5, 1, 2.2), CFrame = CFrame.new(c.X, top + 0.5, back - 2), Color = ATC.Sheet, Material = Enum.Material.Fabric, CanCollide = false })
+	-- Brillo verde que sale de debajo de la cama
+	local evil = ctx.Part({ Name = "UnderBedGlow", Size = Vector3.new(12, 0.1, 10), CFrame = CFrame.new(c.X, 0.06, c.Z), Color = ATC.Evil, Material = Enum.Material.Neon, Transparency = 0.6, CanCollide = false })
+	pointLight(evil, ATC.Evil, 16, 1.5)
+	-- Velas alrededor
+	for i = 1, 4 do
+		local a = math.rad(225 + i * 18)
+		candle(ctx, Vector3.new(c.X + math.cos(a) * 10, 0, c.Z + math.sin(a) * 10))
+	end
+end
+
 -- ===== Registro =====
 
 local STYLES = {
@@ -908,6 +1480,9 @@ local STYLES = {
 	Candy = Candy,
 	Sky = Sky,
 	Toys = Toys,
+	School = School,
+	Ocean = Ocean,
+	Attic = Attic,
 }
 
 function BiomeBuilder.build(ctx)
