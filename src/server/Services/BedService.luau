@@ -81,6 +81,17 @@ local function onSleep(player: Player, bed: BasePart)
 	setSleeping(player, true)
 end
 
+-- Te acuesta en tu cama desde donde estés (p. ej. al renacer)
+function BedService.sendToBed(player: Player): boolean
+	local plot = PlotService.getPlot(player)
+	if not plot then
+		return false
+	end
+	BedService.stop(player)
+	onSleep(player, plot.Bed)
+	return true
+end
+
 function BedService.init(map)
 	for _, plot in map.Plots do
 		local prompt = Instance.new("ProximityPrompt")

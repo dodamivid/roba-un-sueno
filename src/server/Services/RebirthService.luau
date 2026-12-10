@@ -52,6 +52,8 @@ function RebirthService.rebirth(player: Player): boolean
 	end)
 	local rebirths = data.Rebirths
 	notify(player, "notify.rebirth", { n = rebirths, mult = Formulas.rebirthMultiplier(rebirths) })
+	-- Directo a tu cama, ya dormido, para empezar a ganar velocidad con el nuevo bonus
+	BedService.sendToBed(player)
 	if rankStore then
 		task.spawn(pcall, function()
 			(rankStore :: OrderedDataStore):SetAsync(tostring(player.UserId), rebirths)
