@@ -69,7 +69,7 @@ return {
 	-- La cama es la "caminadora": dormir sube tu velocidad
 	Bed = {
 		TickSeconds = 1,
-		BaseGainPerTick = 0.1, -- 10 s dormido = +1 de velocidad en nivel 0
+		BaseGainPerTick = 0.07, -- ~14 s dormido = +1 de velocidad en nivel 0
 		GainPerLevel = 0.5, -- cada nivel suma +50% a la ganancia base
 		MaxLevel = 50,
 		UpgradeBaseCost = 25,
@@ -109,7 +109,7 @@ return {
 		PlotSize = Vector3.new(44, 1, 40),
 		PlotSpacing = 6,
 		HallDepth = 40, -- pasillo entre los cuartos y el primer mundo
-		PathWidth = 70,
+		PathWidth = 90,
 		WallHeight = 14,
 		GateThickness = 2,
 		NestSize = Vector3.new(14, 2, 14),
