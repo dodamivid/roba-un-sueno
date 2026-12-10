@@ -408,7 +408,7 @@ local function build()
 	-- Tarjeta "LLEVAS" (borde del color de la rareza, late suavecito)
 	refs.CarryCard = UI.new("Frame", {
 		AnchorPoint = Vector2.new(0.5, 1),
-		Position = UDim2.fromScale(0.5, 0.85),
+		Position = UDim2.fromScale(0.5, 0.8),
 		Size = UDim2.fromScale(0.28, 0.065),
 		BackgroundColor3 = UI.Theme.Panel,
 		Visible = false,
@@ -432,7 +432,7 @@ local function build()
 
 	refs.Status = scaleText({
 		AnchorPoint = Vector2.new(0.5, 1),
-		Position = UDim2.fromScale(0.5, 0.775),
+		Position = UDim2.fromScale(0.5, 0.725),
 		Size = UDim2.fromScale(0.4, 0.035),
 		TextColor3 = Color3.fromRGB(150, 230, 255),
 		TextStrokeTransparency = 0.3,
@@ -467,7 +467,7 @@ local function build()
 	-- ===== Abajo al centro: inventario rápido =====
 	local inventory = UI.new("Frame", {
 		AnchorPoint = Vector2.new(0.5, 1),
-		Position = UDim2.fromScale(0.5, 0.975),
+		Position = UDim2.fromScale(0.5, 0.935),
 		Size = UDim2.fromScale(0.2, 0.11),
 		BackgroundColor3 = UI.Theme.Panel,
 		BackgroundTransparency = 0.25,
@@ -487,7 +487,7 @@ local function build()
 	-- Despertar (encima del inventario)
 	refs.WakeButton = cartoonButton({
 		AnchorPoint = Vector2.new(0.5, 1),
-		Position = UDim2.fromScale(0.5, 0.855),
+		Position = UDim2.fromScale(0.5, 0.805),
 		Size = UDim2.fromScale(0.18, 0.07),
 		TextColor3 = Color3.fromRGB(50, 35, 10),
 		Visible = false,
