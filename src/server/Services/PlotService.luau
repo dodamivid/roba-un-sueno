@@ -94,6 +94,11 @@ function PlotService.refresh(player: Player)
 				if d:IsA("BasePart") then
 					d.Anchored = true
 					d.CanCollide = false
+					d.CastShadow = false
+				elseif d:IsA("Light") then
+					-- Sin luz en los frascos: con muchos sueños se juntaban decenas de luces
+					-- y el piso parpadeaba al mover la cámara. El neón del frasco ya brilla.
+					d:Destroy()
 				end
 			end
 			model.Parent = plot.Model

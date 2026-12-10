@@ -269,5 +269,11 @@ return {
 		OutdoorAmbient = Color3.fromRGB(150, 140, 200),
 		FogColor = Color3.fromRGB(40, 30, 80),
 		FogEnd = 1200,
+		-- Sombras del cielo. Si el piso "tiembla" al mover la cámara, prueba GlobalShadows = false.
+		GlobalShadows = true,
+		ShadowSoftness = 0.6, -- más suave = menos temblor en los bordes de las sombras
+		-- Máximo de luces del mapa: deja una luz cada LightSpacing studs (las más fuertes primero).
+		-- Demasiadas luces juntas hacen que el motor las prenda y apague al mover la cámara.
+		LightSpacing = 16,
 	},
 }

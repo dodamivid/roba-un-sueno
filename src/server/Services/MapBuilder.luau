@@ -88,6 +88,12 @@ local function applyLighting()
 	Lighting.OutdoorAmbient = L.OutdoorAmbient
 	Lighting.FogColor = L.FogColor
 	Lighting.FogEnd = L.FogEnd
+	if L.GlobalShadows ~= nil then
+		Lighting.GlobalShadows = L.GlobalShadows
+	end
+	if L.ShadowSoftness then
+		Lighting.ShadowSoftness = L.ShadowSoftness
+	end
 end
 
 -- Decoración de un cuarto: alfombra, cabecera, burós con lámpara, libreros, mamparas y tira de luces
@@ -937,15 +943,64 @@ function MapBuilder.build()
 		sign(line, 6, "ui.safeZone", nil, safe.Color, UDim2.fromScale(26, 3.5))
 	end
 
-	-- Anti-parpadeo del piso: todo lo delgado que quedó pegado justo al nivel del piso
-	-- (alfombras, líneas, charcos, puestos...) se sube un poquito para que no se "pelee" con él.
+	-- ===== Anti-parpadeo del piso =====
+	-- 1) Piezas delgadas a ras de piso (alfombras, líneas, charcos, juntas...):
+	--    si su cara de arriba o de abajo coincide con el piso, Roblox no sabe cuál dibujar y
+	--    "pelean" al mover la cámara. Las subimos y a cada una le damos una altura distinta
+	--    (milímetros) para que tampoco peleen entre ellas.
 	local floorY = origin.Y
+	local layer = 0
 	for _, p in map:GetDescendants() do
-		if p:IsA("BasePart") then
+		if p:IsA("BasePart") and p.Name ~= "Floor" and p.Name ~= "Hall" and p.Name ~= "PlotGround" then
 			local ext = p.ExtentsSize
 			local bottom = p.Position.Y - ext.Y / 2
-			if ext.Y < 3 and math.abs(bottom - floorY) < 0.012 then
-				p.CFrame += Vector3.new(0, 0.03, 0)
+			local top = p.Position.Y + ext.Y / 2
+			if ext.Y < 1.5 and bottom > floorY - 1.5 and top < floorY + 1.5 then
+				layer += 1
+				local jitter = (layer % 12) * 0.004
+				local lift = 0
+				if top <= floorY + 0.015 then
+					lift = (floorY + 0.03) - top -- estaba metida en el piso
+				elseif math.abs(bottom - floorY) < 0.015 then
+					lift = 0.03
+				end
+				if lift + jitter > 0 then
+					p.CFrame += Vector3.new(0, lift + jitter, 0)
+				end
+			end
+		end
+	end
+
+	-- 2) Presupuesto de luces: el motor sólo dibuja algunas luces cerca de la cámara y al
+	--    moverte las va cambiando (el piso se ilumina y apaga). Dejamos una cada LightSpacing studs.
+	local spacing = GameConfig.Lighting.LightSpacing or 0
+	if spacing > 0 then
+		local lights = {}
+		for _, l in map:GetDescendants() do
+			if l:IsA("PointLight") or l:IsA("SpotLight") or l:IsA("SurfaceLight") then
+				local holder = l.Parent
+				if holder and holder:IsA("BasePart") then
+					table.insert(lights, { Light = l, Pos = holder.Position, Score = l.Range * l.Brightness })
+				end
+			end
+		end
+		table.sort(lights, function(a, b)
+			return a.Score > b.Score
+		end)
+		local kept = {}
+		for _, entry in lights do
+			local ok = true
+			for _, pos in kept do
+				if (pos - entry.Pos).Magnitude < spacing then
+					ok = false
+					break
+				end
+			end
+			if ok then
+				table.insert(kept, entry.Pos)
+				entry.Light.Shadows = false
+			else
+				entry.Light:Destroy()
 			end
 		end
 	end
