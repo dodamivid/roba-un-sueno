@@ -98,7 +98,9 @@ function RebirthService.refreshOverhead(player: Player)
 	titleLabel:SetAttribute("LocKey", title.Key) -- el cliente lo traduce
 	titleLabel.TextColor3 = title.Color
 	local stats = gui:FindFirstChild("Stats") :: TextLabel
-	stats.Text = "⚡ " .. Format.number(math.floor(speed)) .. (if rebirths > 0 then "   🔁 " .. rebirths else "")
+	stats.Text = (if DataService.hasPass(player, "VIP") then "💎 VIP   " else "")
+		.. "⚡ " .. Format.number(math.floor(speed))
+		.. (if rebirths > 0 then "   🔁 " .. rebirths else "")
 
 	local root = character:FindFirstChild("HumanoidRootPart")
 	local trail = root and root:FindFirstChild("SpeedTrail") :: Trail?

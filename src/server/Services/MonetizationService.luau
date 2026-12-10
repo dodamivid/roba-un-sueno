@@ -10,6 +10,7 @@ local DataService = require(script.Parent.DataService)
 local PlotService = require(script.Parent.PlotService)
 local EconomyService = require(script.Parent.EconomyService)
 local CosmeticService = require(script.Parent.CosmeticService)
+local DebugService = require(script.Parent.DebugService)
 
 local MonetizationService = {}
 
@@ -106,6 +107,24 @@ function MonetizationService.prompt(player: Player, key: any)
 		return false
 	end
 	local pass = Products.GamePasses[key]
+	-- Modo prueba (Studio / dueño): lo que aún no existe en Roblox (Id = 0) se entrega gratis
+	-- para poder calarlo. Los pases de prueba duran sólo esta sesión.
+	local isTest = DebugService.isDev(player)
+	if pass and pass.Id == 0 and isTest then
+		if DataService.hasPass(player, key) then
+			return false
+		end
+		grantPass(player, key)
+		CosmeticService.onPassGranted(player, key)
+		notify(player, "notify.devTest")
+		return true
+	end
+	local testProduct = Products.DevProducts[key]
+	if testProduct and testProduct.Id == 0 and isTest then
+		applyProduct(player, testProduct)
+		notify(player, "notify.devTest")
+		return true
+	end
 	if pass and pass.Id ~= 0 then
 		if DataService.hasPass(player, key) then
 			return false

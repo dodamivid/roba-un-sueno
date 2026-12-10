@@ -302,10 +302,12 @@ local function renderStore()
 		local item = pass or product
 		if item then
 			local buttonText, enabled
-			if item.Id == 0 then
-				buttonText, enabled = Loc.t("ui.unavailable"), false
-			elseif pass and passes[key] then
+			if pass and passes[key] then
 				buttonText, enabled = Loc.t("ui.owned"), false
+			elseif item.Id == 0 then
+				-- en modo prueba se puede "comprar" gratis para calarlo
+				local dev = player:GetAttribute("IsDev") == true
+				buttonText, enabled = if dev then Loc.t("ui.devTest") else Loc.t("ui.unavailable"), dev
 			else
 				fetchPrice(key, item.Id, pass ~= nil)
 				local price = priceCache[key]
@@ -384,9 +386,12 @@ local function renderCosmetics(kind: string)
 			button = { Text = Loc.t("ui.needRebirths", { n = price.Rebirths }), Color = DISABLED, Enabled = false }
 		else
 			local pass = Products.GamePasses[price.Pass]
-			local available = pass ~= nil and pass.Id ~= 0
+			local dev = player:GetAttribute("IsDev") == true
+			local available = pass ~= nil and (pass.Id ~= 0 or dev)
 			local text = Loc.t("ui.unavailable")
-			if available then
+			if pass and pass.Id == 0 and dev then
+				text = Loc.t("ui.devTest")
+			elseif available then
 				fetchPrice(price.Pass, pass.Id, true)
 				local p = priceCache[price.Pass]
 				text = if p and p ~= "…" then p else Loc.t("ui.buy")
@@ -609,7 +614,7 @@ function ShopController.init()
 	build()
 	HudController.onShop(ShopController.toggle)
 	-- Sólo re-dibujar cuando cambia algo que afecta la tienda (no cada tick de Zzz)
-	local relevant = { BedLevel = true, JarSlots = true, BaseJarSlots = true, Unlocked = true, Passes = true, SleepMultiplier = true, SleepMult = true, Owned = true, Equipped = true, Rebirths = true }
+	local relevant = { BedLevel = true, JarSlots = true, BaseJarSlots = true, Unlocked = true, Passes = true, SleepMultiplier = true, SleepMult = true, Owned = true, Equipped = true, Rebirths = true, IsDev = true }
 	player.AttributeChanged:Connect(function(name)
 		if relevant[name] then
 			ShopController.render()

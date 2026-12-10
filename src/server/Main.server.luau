@@ -18,6 +18,7 @@ local ObstacleService = require(Services.ObstacleService)
 local RebirthService = require(Services.RebirthService)
 local BonusService = require(Services.BonusService)
 local CosmeticService = require(Services.CosmeticService)
+local ItemVisualService = require(Services.ItemVisualService)
 
 local requestRemote = Remotes.get("Request") :: RemoteFunction
 local notifyRemote = Remotes.get("Notify") :: RemoteEvent
@@ -46,6 +47,7 @@ ObstacleService.init()
 RebirthService.init(map, notify)
 BonusService.init(notify)
 CosmeticService.init(notify)
+ItemVisualService.init()
 DataService.init() -- al final, para que los demás ya escuchen DataService.Loaded
 
 -- Acciones que el cliente puede pedir
