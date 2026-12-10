@@ -44,6 +44,12 @@ local function lieDown(player: Player, bed: BasePart)
 	humanoid.PlatformStand = true
 	root.Anchored = true
 	local lying = bed.CFrame * CFrame.new(GameConfig.Bed.LieOffset) * CFrame.Angles(math.rad(-90), 0, 0) * CFrame.Angles(0, math.pi, 0)
+	-- Cama King Size: acostarse sobre su colchón (más alto)
+	local surface = bed:GetAttribute("SurfaceY")
+	if type(surface) == "number" then
+		local topOfNormal = bed.Position.Y + bed.Size.Y / 2
+		lying += Vector3.new(0, surface - topOfNormal, 0)
+	end
 	character:PivotTo(lying)
 end
 

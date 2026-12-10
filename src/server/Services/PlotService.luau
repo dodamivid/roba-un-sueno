@@ -83,6 +83,16 @@ function PlotService.refresh(player: Player)
 		local active = i <= slots
 		jarPart.Glass.Transparency = if active then 0.6 else 1
 		jarPart.Base.Transparency = if active then 0 else 0.85
+		for _, e in jarPart.Extras or {} do
+			e.Transparency = if active then e:GetAttribute("BaseTransparency") or 0 else 1
+		end
+		-- aro de luz: del color de la rareza del sueño que guarda (azul suave si está vacío)
+		if jarPart.Glow then
+			local jar = data.Jars[i]
+			local rarity = jar and Formulas.getRarity(jar.Rarity)
+			jarPart.Glow.Color = if rarity then rarity.Color else Color3.fromRGB(150, 200, 255)
+			jarPart.Glow.Transparency = if not active then 1 elseif jar then 0.1 else 0.6
+		end
 	end
 
 	for i, jar in data.Jars do
@@ -173,6 +183,10 @@ local function release(player: Player)
 				local prompt = jarPart.Glass:FindFirstChild("SellPrompt")
 				if prompt then
 					prompt:Destroy()
+				end
+				if jarPart.Glow then
+					jarPart.Glow.Color = Color3.fromRGB(150, 200, 255)
+					jarPart.Glow.Transparency = jarPart.Glow:GetAttribute("BaseTransparency") or 0.35
 				end
 			end
 		end

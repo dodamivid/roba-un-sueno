@@ -10,6 +10,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local DataService = require(script.Parent.DataService)
 local PlotService = require(script.Parent.PlotService)
+local CosmeticService = require(script.Parent.CosmeticService)
 
 local ItemVisualService = {}
 
@@ -36,8 +37,18 @@ local function piece(parent: Instance, props): Part
 	return p
 end
 
+-- Mueve el modelo para que su caja (no su pivote, que en los modelos generados suele estar
+-- en cualquier lado) quede centrada en `at`; con anchor "bottom" apoya la base en `at`.
+local function placeBox(model: Model, at: CFrame, anchor: string?)
+	model:PivotTo(at)
+	local box, size = model:GetBoundingBox()
+	local target = at.Position
+	local current = if anchor == "bottom" then box.Position - Vector3.new(0, size.Y / 2, 0) else box.Position
+	model:PivotTo(model:GetPivot() + (target - current))
+end
+
 -- Modelo de Assets.Items.<name> escalado para que su lado más largo mida `size`
-local function override(name: string, size: number, at: CFrame): Model?
+local function override(name: string, size: number, at: CFrame, anchor: string?): Model?
 	local assets = ReplicatedStorage:FindFirstChild("Assets")
 	local items = assets and assets:FindFirstChild("Items")
 	local source = items and items:FindFirstChild(name)
@@ -62,7 +73,7 @@ local function override(name: string, size: number, at: CFrame): Model?
 	local _, box = model:GetBoundingBox()
 	local longest = math.max(box.X, box.Y, box.Z, 0.01)
 	model:ScaleTo(model:GetScale() * size / longest)
-	model:PivotTo(at)
+	placeBox(model, at, anchor)
 	return model
 end
 
@@ -85,14 +96,47 @@ local function clearItem(plotModel: Instance, name: string)
 end
 
 -- ===== Cama King Size =====
+local BED_PARTS = { "BedFrame", "Bed", "Headboard", "HeadboardTop" }
+
+-- Oculta (o muestra) la cama normal cuando la King Size la reemplaza
+local function setNormalBedVisible(plot, visible: boolean)
+	for _, d in plot.Model:GetDescendants() do
+		if d:IsA("BasePart") and table.find(BED_PARTS, d.Name) then
+			if d:GetAttribute("OrigTransparency") == nil then
+				d:SetAttribute("OrigTransparency", d.Transparency)
+			end
+			d.Transparency = if visible then d:GetAttribute("OrigTransparency") else 1
+		end
+	end
+	if visible then
+		plot.Bed:SetAttribute("SurfaceY", nil)
+	end
+end
+
 local function buildKingBed(plot)
 	local bedModel = plot.Bed.Parent
 	local frame = bedModel:FindFirstChild("BedFrame") :: BasePart?
 	local base = (frame and frame.CFrame or plot.Bed.CFrame)
+	local floorY = plot.Center.Y
 	local m = holder(plot.Model, "ItemKingBed")
-	local custom = override("KingSizeBed", 12, base * CFrame.new(0, 1.5, 0))
+	local at = CFrame.new(base.Position.X, floorY, base.Position.Z) * (base - base.Position)
+	local custom = override("KingSizeBed", 17, at, "bottom")
 	if custom then
 		custom.Parent = m
+		for _, d in custom:GetDescendants() do
+			if d:IsA("BasePart") then
+				d.CanQuery = true
+			end
+		end
+		setNormalBedVisible(plot, false)
+		-- altura del colchón del modelo: rayo hacia abajo desde poco arriba de la cama
+		-- (empieza bajo para no pegar con un posible techo del dosel)
+		local params = RaycastParams.new()
+		params.FilterType = Enum.RaycastFilterType.Include
+		params.FilterDescendantsInstances = { custom }
+		local from = Vector3.new(plot.Bed.Position.X, floorY + 7, plot.Bed.Position.Z)
+		local hit = workspace:Raycast(from, Vector3.new(0, -10, 0), params)
+		plot.Bed:SetAttribute("SurfaceY", if hit then hit.Position.Y else floorY + 3)
 		return
 	end
 	-- dosel dorado: 4 postes, techo de tela y corona
@@ -116,9 +160,12 @@ end
 -- ===== Atrapasueños =====
 local function buildDreamCatcher(plot)
 	local headboard = plot.Model:FindFirstChild("Headboard", true) :: BasePart?
-	local at = if headboard then headboard.CFrame * CFrame.new(0, 4.5, 0.3) else plot.Bed.CFrame * CFrame.new(0, 6, -5)
+	local at = if headboard then headboard.CFrame * CFrame.new(0, 6.5, 0.3) else plot.Bed.CFrame * CFrame.new(0, 8, -5)
+	if plot.Model:FindFirstChild("ItemKingBed") then
+		at += Vector3.new(0, 2, 0) -- la King Size es más alta
+	end
 	local m = holder(plot.Model, "ItemDreamCatcher")
-	local custom = override("DreamCatcher", 3.5, at)
+	local custom = override("DreamCatcher", 3.8, at)
 	if custom then
 		custom.Parent = m
 		return
@@ -143,7 +190,7 @@ local function buildMilk(plot)
 	end
 	local top = if stand then CFrame.new(stand.Position + Vector3.new(-0.6, stand.Size.Y / 2, 0.5)) else plot.Bed.CFrame * CFrame.new(5, 1, -3)
 	local m = holder(plot.Model, "ItemWarmMilk")
-	local custom = override("WarmMilk", 1.4, top * CFrame.new(0, 0.7, 0))
+	local custom = override("WarmMilk", 1.4, top, "bottom")
 	if custom then
 		custom.Parent = m
 	else
@@ -181,8 +228,9 @@ local function setMask(player: Player, on: boolean)
 	if not on then
 		return
 	end
-	local at = head.CFrame * CFrame.new(0, 0.15, -0.55)
-	local m = override("SleepMask", 1.5, at)
+	-- a la altura de los ojos (un poco arriba del centro de la cabeza) y al frente
+	local at = head.CFrame * CFrame.new(0, 0.32, -0.62)
+	local m = override("SleepMask", 1.35, at)
 	if not m then
 		m = Instance.new("Model")
 		piece(m, { Name = "Mask", Size = Vector3.new(1.3, 0.45, 0.15), CFrame = at, Color = Color3.fromRGB(255, 150, 200), Material = Enum.Material.Fabric })
@@ -216,9 +264,13 @@ function ItemVisualService.refresh(player: Player)
 	if DataService.hasPass(player, "KingSizeBed") then
 		if not plot.Model:FindFirstChild("ItemKingBed") then
 			buildKingBed(plot)
+			CosmeticService.refreshPillow(player) -- la almohada se acomoda sobre la cama nueva
+			clearItem(plot.Model, "ItemDreamCatcher") -- se vuelve a colgar más arriba
 		end
-	else
+	elseif plot.Model:FindFirstChild("ItemKingBed") then
 		clearItem(plot.Model, "ItemKingBed")
+		setNormalBedVisible(plot, true)
+		CosmeticService.refreshPillow(player)
 	end
 	if (data.Shields or 0) > 0 then
 		if not plot.Model:FindFirstChild("ItemDreamCatcher") then
@@ -243,6 +295,13 @@ local function clearPlot(plotModel: Instance?)
 	end
 	for _, name in { "ItemKingBed", "ItemDreamCatcher", "ItemWarmMilk" } do
 		clearItem(plotModel, name)
+	end
+end
+
+local function resetPlot(plot)
+	if plot then
+		clearPlot(plot.Model)
+		setNormalBedVisible(plot, true)
 	end
 end
 
@@ -276,8 +335,7 @@ function ItemVisualService.init()
 		end
 	end)
 	Players.PlayerRemoving:Connect(function(player)
-		local plot = PlotService.getPlot(player)
-		clearPlot(plot and plot.Model)
+		resetPlot(PlotService.getPlot(player))
 	end)
 end
 

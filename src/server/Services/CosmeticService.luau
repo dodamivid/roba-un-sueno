@@ -67,15 +67,17 @@ local function buildPillow(id: string, at: CFrame): Model
 			end
 		end
 		clone.Parent = model
-		if clone:IsA("Model") then
-			clone:ScaleTo(1)
-			local _, size = clone:GetBoundingBox()
-			local scale = 5 / math.max(size.X, size.Z, 0.1)
-			clone:ScaleTo(scale)
-			clone:PivotTo(at)
-		elseif clone:IsA("BasePart") then
-			clone.CFrame = at
-		end
+		-- Escala: el lado más largo mide 5.5 (ancho de la cama 7.5).
+		-- Posición: por la caja del modelo (el pivote de los modelos generados suele estar chueco),
+		-- apoyada sobre el colchón.
+		local _, size = model:GetBoundingBox()
+		local longest = math.max(size.X, size.Y, size.Z, 0.01)
+		model:ScaleTo(model:GetScale() * 5.5 / longest)
+		model:PivotTo(at)
+		local box, boxSize = model:GetBoundingBox()
+		local bottom = box.Position - Vector3.new(0, boxSize.Y / 2, 0)
+		local target = at.Position - Vector3.new(0, 0.4, 0) -- base de la almohada normal
+		model:PivotTo(model:GetPivot() + (target - bottom))
 		return model
 	end
 
@@ -122,7 +124,13 @@ function CosmeticService.refreshPillow(player: Player)
 	if default and default:IsA("BasePart") then
 		default.Transparency = if id then 1 else 0
 		if id and Cosmetics.Pillow[id] then
-			local model = buildPillow(id, default.CFrame)
+			local at = default.CFrame
+			-- con la cama King Size la superficie está más alta (la mide ItemVisualService)
+			local surface = plot.Bed:GetAttribute("SurfaceY")
+			if type(surface) == "number" then
+				at = CFrame.new(at.Position.X, surface + 0.4, at.Position.Z) * (at - at.Position)
+			end
+			local model = buildPillow(id, at)
 			model.Parent = bedModel
 		end
 	end

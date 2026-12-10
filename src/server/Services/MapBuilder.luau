@@ -226,7 +226,30 @@ local function buildPlot(parent: Instance, index: number, center: Vector3)
 			Transparency = 0.6,
 			CanCollide = false,
 		})
-		jarParts[i] = { Base = base, Glass = glass }
+		-- Detalles del frasco: borde de metal, tapa con moño, etiqueta y aro de luz en la base.
+		-- Extras guarda su transparencia original para apagarlos si el frasco no está activo.
+		local function vertical(y: number, h: number, d: number): CFrame
+			return CFrame.new(pos + Vector3.new(0, y, 0)) * CFrame.Angles(0, 0, math.rad(90))
+		end
+		local lidColor = Color3.fromRGB(255, 200, 120)
+		local extras = {
+			part(model, { Name = "JarRim", Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.45, 4.6, 4.6), CFrame = vertical(7.1, 0.45, 4.6), Color = Color3.fromRGB(225, 225, 245), Material = Enum.Material.Metal, CanCollide = false }),
+			part(model, { Name = "JarLid", Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.7, 4.4, 4.4), CFrame = vertical(7.65, 0.7, 4.4), Color = lidColor, Material = Enum.Material.Wood, CanCollide = false }),
+			part(model, { Name = "JarLidTop", Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.3, 3.2, 3.2), CFrame = vertical(8.1, 0.3, 3.2), Color = lidColor:Lerp(Color3.new(1, 1, 1), 0.3), Material = Enum.Material.Wood, CanCollide = false }),
+			part(model, { Name = "JarKnob", Shape = Enum.PartType.Ball, Size = Vector3.one * 0.9, CFrame = CFrame.new(pos + Vector3.new(0, 8.55, 0)), Color = Color3.fromRGB(255, 230, 120), Material = Enum.Material.Neon, CanCollide = false }),
+			part(model, { Name = "JarRibbon", Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.35, 4.32, 4.32), CFrame = vertical(6.6, 0.35, 4.32), Color = Color3.fromRGB(255, 120, 180), Material = Enum.Material.Fabric, CanCollide = false }),
+			part(model, { Name = "JarBow", Size = Vector3.new(0.3, 0.8, 1.4), CFrame = CFrame.new(pos + Vector3.new(-side * 2.2, 6.6, 0)) * CFrame.Angles(math.rad(45), 0, 0), Color = Color3.fromRGB(255, 120, 180), Material = Enum.Material.Fabric, CanCollide = false }),
+			part(model, { Name = "JarBow", Size = Vector3.new(0.3, 0.8, 1.4), CFrame = CFrame.new(pos + Vector3.new(-side * 2.2, 6.6, 0)) * CFrame.Angles(math.rad(-45), 0, 0), Color = Color3.fromRGB(255, 120, 180), Material = Enum.Material.Fabric, CanCollide = false }),
+			part(model, { Name = "JarLabel", Size = Vector3.new(0.12, 1.3, 2), CFrame = CFrame.new(pos + Vector3.new(-side * 2.12, 2.4, 0)), Color = Color3.fromRGB(255, 245, 220), Material = Enum.Material.SmoothPlastic, CanCollide = false }),
+			part(model, { Name = "JarLabelStar", Shape = Enum.PartType.Ball, Size = Vector3.one * 0.5, CFrame = CFrame.new(pos + Vector3.new(-side * 2.2, 2.4, 0)), Color = Color3.fromRGB(255, 200, 80), Material = Enum.Material.Neon, CanCollide = false }),
+			part(model, { Name = "JarShine", Size = Vector3.new(0.1, 3.6, 0.35), CFrame = CFrame.new(pos + Vector3.new(-side * 1.6, 4.4, -1.4)) * CFrame.Angles(0, math.rad(side * 40), 0), Color = Color3.new(1, 1, 1), Material = Enum.Material.Neon, Transparency = 0.55, CanCollide = false }),
+		}
+		local glow = part(model, { Name = "JarGlow", Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.3, 4.8, 4.8), CFrame = vertical(1.15, 0.3, 4.8), Color = Color3.fromRGB(150, 200, 255), Material = Enum.Material.Neon, Transparency = 0.35, CanCollide = false })
+		table.insert(extras, glow)
+		for _, e in extras do
+			e:SetAttribute("BaseTransparency", e.Transparency)
+		end
+		jarParts[i] = { Base = base, Glass = glass, Extras = extras, Glow = glow }
 		jarSpots[i] = CFrame.new(pos + Vector3.new(0, 4, 0))
 	end
 
