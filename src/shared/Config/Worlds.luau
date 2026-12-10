@@ -14,7 +14,7 @@ return {
 		Multiplier = 1,
 		Dreams = { "ToothyCloud", "GummyBunny", "JellyMoon" },
 		Theme = {
-			Style = "Candy", -- decoración en BiomeBuilder (las demás usan "Generic" por ahora)
+			Style = "Candy", -- decoración en BiomeBuilder.luau (cada etapa tiene su estilo)
 			Floor = Color3.fromRGB(255, 170, 210),
 			Props = { Color3.fromRGB(255, 120, 180), Color3.fromRGB(140, 230, 255), Color3.fromRGB(255, 240, 140) },
 			PropCount = 60,
