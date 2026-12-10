@@ -1,8 +1,12 @@
--- Tienda: mejoras con Zzz, mundos y productos con Robux.
+-- Tienda estilo tarjetas (como los juegos top): encabezado de color con X grande, pestañas,
+-- y una cuadrícula de tarjetas con ícono grande, píldora de beneficio y botones de precio
+-- (rojo = Zzz, morado = Robux). Se escala sola para PC y celular.
 local HttpService = game:GetService("HttpService")
 local MarketplaceService = game:GetService("MarketplaceService")
 local Players = game:GetService("Players")
+local ProximityPromptService = game:GetService("ProximityPromptService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TweenService = game:GetService("TweenService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local GameConfig = require(Shared.Config.GameConfig)
@@ -21,7 +25,16 @@ local requestRemote = Remotes.get("Request") :: RemoteFunction
 
 local ShopController = {}
 
+local FONT = UI.Theme.Font
+local ZZZ_COLOR = Color3.fromRGB(230, 70, 80) -- botón de precio en Zzz
+local ROBUX_COLOR = Color3.fromRGB(150, 70, 230) -- botón de precio en Robux
+local DISABLED = Color3.fromRGB(110, 110, 125)
+local HEADER = Color3.fromRGB(240, 90, 200)
+local QUICK = TweenInfo.new(0.12, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+local BOUNCE = TweenInfo.new(0.3, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
+
 local frame: Frame? = nil
+local title: TextLabel? = nil
 local content: ScrollingFrame? = nil
 local tabButtons = {}
 local currentTab = "upgrades"
@@ -47,73 +60,138 @@ local function request(action: string, arg: any?)
 	end)
 end
 
--- Cuadrito con el ícono del producto (emoji o imagen si config trae Image)
-local function iconTile(parent: Instance, icon)
-	local tile = UI.new("Frame", {
-		Size = UDim2.fromScale(1, 1),
-		BackgroundColor3 = icon and icon.Color or UI.Theme.Accent,
-		Parent = parent,
-	}, {
-		UI.new("UIAspectRatioConstraint", { AspectRatio = 1 }),
-		UI.corner(12),
-		UI.stroke(Color3.fromRGB(20, 10, 40), 2),
-		UI.new("UIGradient", { Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(170, 170, 170)), Rotation = 90 }),
-	})
-	if icon and icon.Image and icon.Image ~= 0 then
-		UI.new("ImageLabel", {
-			BackgroundTransparency = 1,
-			Size = UDim2.fromScale(0.85, 0.85),
-			AnchorPoint = Vector2.new(0.5, 0.5),
-			Position = UDim2.fromScale(0.5, 0.5),
-			Image = "rbxassetid://" .. icon.Image,
-			ScaleType = Enum.ScaleType.Fit,
-			Parent = tile,
-		})
-	else
-		UI.new("TextLabel", {
-			BackgroundTransparency = 1,
-			Size = UDim2.fromScale(1, 1),
-			Font = UI.Theme.Font,
-			TextScaled = true,
-			Text = icon and icon.Icon or "✨",
-			Parent = tile,
-		}, { UI.padding(6) })
+-- ===== Piezas visuales =====
+
+local function outlinedText(props)
+	local defaults = {
+		BackgroundTransparency = 1,
+		Font = FONT,
+		TextScaled = true,
+		TextColor3 = Color3.new(1, 1, 1),
+		TextStrokeTransparency = 0,
+		TextStrokeColor3 = Color3.fromRGB(30, 20, 40),
+		Text = "",
+	}
+	for k, v in props do
+		defaults[k] = v
 	end
-	return tile
+	return UI.new("TextLabel", defaults)
 end
 
-local function row(order: number, title: string, desc: string, buttonText: string, enabled: boolean, onClick: (() -> ())?, icon: any?)
-	local r = UI.new("Frame", {
+local function pressable(button: GuiButton)
+	local scale = UI.new("UIScale", { Parent = button })
+	button.MouseEnter:Connect(function()
+		TweenService:Create(scale, QUICK, { Scale = 1.05 }):Play()
+	end)
+	button.MouseLeave:Connect(function()
+		TweenService:Create(scale, QUICK, { Scale = 1 }):Play()
+	end)
+	button.MouseButton1Down:Connect(function()
+		TweenService:Create(scale, QUICK, { Scale = 0.92 }):Play()
+	end)
+	button.MouseButton1Up:Connect(function()
+		TweenService:Create(scale, BOUNCE, { Scale = 1 }):Play()
+	end)
+end
+
+local function priceButton(parent: Instance, order: number, widthScale: number, text: string, color: Color3, enabled: boolean, onClick: (() -> ())?)
+	local button = UI.new("TextButton", {
 		LayoutOrder = order,
-		Size = UDim2.new(1, -8, 0, 84),
-		BackgroundColor3 = UI.Theme.PanelLight,
-		Parent = content,
-	}, { UI.corner(12), UI.padding(8) })
-	local iconHolder = UI.new("Frame", { Size = UDim2.fromScale(0.15, 1), BackgroundTransparency = 1, Parent = r })
-	iconTile(iconHolder, icon)
-	local texts = UI.new("Frame", { Position = UDim2.fromScale(0.17, 0), Size = UDim2.fromScale(0.5, 1), BackgroundTransparency = 1, Parent = r })
-	UI.label({ Size = UDim2.new(1, 0, 0.5, 0), Text = title, TextXAlignment = Enum.TextXAlignment.Left, MaxTextSize = 24, Parent = texts })
-	UI.label({
-		Position = UDim2.fromScale(0, 0.52),
-		Size = UDim2.new(1, 0, 0.45, 0),
-		Text = desc,
-		TextColor3 = UI.Theme.SubText,
-		TextXAlignment = Enum.TextXAlignment.Left,
-		MaxTextSize = 18,
-		Parent = texts,
-	})
-	local button = UI.button({
-		AnchorPoint = Vector2.new(1, 0.5),
-		Position = UDim2.fromScale(1, 0.5),
-		Size = UDim2.new(0.33, 0, 0.85, 0),
-		Text = buttonText,
-		BackgroundColor3 = if enabled then UI.Theme.Good else UI.Theme.Disabled,
-		AutoButtonColor = enabled,
-		Parent = r,
+		Size = UDim2.fromScale(widthScale, 1),
+		AutoButtonColor = false,
+		BackgroundColor3 = if enabled then color else DISABLED,
+		Font = FONT,
+		TextScaled = true,
+		TextColor3 = Color3.new(1, 1, 1),
+		TextStrokeTransparency = 0,
+		TextStrokeColor3 = Color3.fromRGB(30, 20, 40),
+		Text = text,
+		Parent = parent,
+	}, {
+		UI.corner(10),
+		UI.stroke(Color3.fromRGB(30, 15, 40), 3),
+		UI.new("UIGradient", { Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(185, 185, 185)), Rotation = 90 }),
+		UI.new("UIPadding", { PaddingTop = UDim.new(0.18, 0), PaddingBottom = UDim.new(0.18, 0), PaddingLeft = UDim.new(0.08, 0), PaddingRight = UDim.new(0.08, 0) }),
 	})
 	if enabled and onClick then
+		pressable(button)
 		button.Activated:Connect(onClick)
 	end
+	return button
+end
+
+-- data = { Title, Subtitle, Icon = {Icon, Image, Color}, Stat, Buttons = { {Text, Color, Enabled, OnClick} } }
+local function card(order: number, data)
+	local color = (data.Icon and data.Icon.Color) or UI.Theme.Accent
+	local c = UI.new("Frame", {
+		LayoutOrder = order,
+		BackgroundColor3 = color,
+		Parent = content,
+	}, {
+		UI.corner(14),
+		UI.stroke(Color3.new(1, 1, 1), 4),
+		UI.new("UIGradient", { Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(175, 175, 190)), Rotation = 90 }),
+	})
+
+	-- Título y subtítulo
+	outlinedText({ Position = UDim2.fromScale(0.05, 0.03), Size = UDim2.fromScale(0.9, 0.13), Text = data.Title, Parent = c })
+	outlinedText({ Position = UDim2.fromScale(0.08, 0.155), Size = UDim2.fromScale(0.84, 0.075), Text = data.Subtitle or "", Parent = c })
+
+	-- Ícono grande (emoji o imagen)
+	local icon = data.Icon or {}
+	if icon.Image and icon.Image ~= 0 then
+		UI.new("ImageLabel", {
+			BackgroundTransparency = 1,
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromScale(0.5, 0.47),
+			Size = UDim2.fromScale(0.62, 0.38),
+			Image = "rbxassetid://" .. icon.Image,
+			ScaleType = Enum.ScaleType.Fit,
+			Parent = c,
+		})
+	else
+		local emoji = UI.new("TextLabel", {
+			BackgroundTransparency = 1,
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromScale(0.5, 0.47),
+			Size = UDim2.fromScale(0.62, 0.36),
+			Font = FONT,
+			TextScaled = true,
+			Text = icon.Icon or "✨",
+			Parent = c,
+		})
+		-- flota suavecito
+		local base = emoji.Position
+		TweenService:Create(emoji, TweenInfo.new(1.2, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), {
+			Position = base + UDim2.fromScale(0, -0.025),
+		}):Play()
+	end
+
+	-- Píldora de beneficio
+	local stat = UI.new("Frame", {
+		Position = UDim2.fromScale(0.05, 0.68),
+		Size = UDim2.fromScale(0.9, 0.12),
+		BackgroundColor3 = Color3.fromRGB(30, 25, 45),
+		BackgroundTransparency = 0.35,
+		Parent = c,
+	}, { UI.corner(10), UI.new("UIPadding", { PaddingTop = UDim.new(0.14, 0), PaddingBottom = UDim.new(0.14, 0), PaddingLeft = UDim.new(0.05, 0), PaddingRight = UDim.new(0.05, 0) }) })
+	outlinedText({ Size = UDim2.fromScale(1, 1), Text = data.Stat or "", Parent = stat })
+
+	-- Botones de precio
+	local row = UI.new("Frame", {
+		Position = UDim2.fromScale(0.05, 0.83),
+		Size = UDim2.fromScale(0.9, 0.14),
+		BackgroundTransparency = 1,
+		Parent = c,
+	}, {
+		UI.new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, HorizontalAlignment = Enum.HorizontalAlignment.Center, Padding = UDim.new(0.03, 0), SortOrder = Enum.SortOrder.LayoutOrder }),
+	})
+	local buttons = data.Buttons or {}
+	local width = if #buttons > 1 then (1 - 0.03 * (#buttons - 1)) / #buttons else 1
+	for i, b in buttons do
+		priceButton(row, i, width, b.Text, b.Color, b.Enabled, b.OnClick)
+	end
+	return c
 end
 
 local function clear()
@@ -127,45 +205,7 @@ local function clear()
 	end
 end
 
-local function renderUpgrades()
-	local level = attr("BedLevel", 0)
-	local mult = attr("SleepMultiplier", 1)
-	if level >= GameConfig.Bed.MaxLevel then
-		row(1, Loc.t("ui.upgradeBed", { level = level }), "", Loc.t("ui.maxed"), false, nil, Products.UpgradeIcons.UpgradeBed)
-	else
-		local nextGain = string.format("%.2f", Formulas.bedGain(level + 1, mult))
-		row(1, Loc.t("ui.upgradeBed", { level = level }), Loc.t("ui.upgradeBed.desc", { gain = nextGain }),
-			Loc.t("ui.cost", { cost = Format.number(Formulas.bedUpgradeCost(level)) }), true, function()
-				request("UpgradeBed")
-			end, Products.UpgradeIcons.UpgradeBed)
-	end
-
-	local baseSlots = attr("BaseJarSlots", GameConfig.Jars.StartingSlots)
-	local title = Loc.t("ui.buyJar", { slots = attr("JarSlots", baseSlots), max = GameConfig.Jars.MaxSlots })
-	if baseSlots >= GameConfig.Jars.MaxSlots then
-		row(2, title, Loc.t("ui.buyJar.desc"), Loc.t("ui.maxed"), false, nil, Products.UpgradeIcons.BuyJar)
-	else
-		row(2, title, Loc.t("ui.buyJar.desc"), Loc.t("ui.cost", { cost = Format.number(Formulas.jarCost(baseSlots)) }), true, function()
-			request("BuyJar")
-		end, Products.UpgradeIcons.BuyJar)
-	end
-end
-
-local function renderWorlds()
-	local unlocked = decodeAttr("Unlocked", {})
-	for i, world in Worlds do
-		local isUnlocked = table.find(unlocked, world.Id) ~= nil
-		local prevUnlocked = i == 1 or table.find(unlocked, Worlds[i - 1].Id) ~= nil
-		local desc = Loc.t("ui.worldInfo", { speed = world.NightmareSpeed, mult = world.Multiplier })
-		if isUnlocked then
-			row(i, Loc.t("world." .. world.Id), desc, Loc.t("ui.unlocked"), false, nil, Products.UpgradeIcons.World)
-		else
-			row(i, Loc.t("world." .. world.Id), desc, Loc.t("ui.cost", { cost = Format.number(world.UnlockCost) }), prevUnlocked, function()
-				request("UnlockWorld", world.Id)
-			end, Products.UpgradeIcons.World)
-		end
-	end
-end
+-- ===== Precios en Robux =====
 
 local function fetchPrice(key: string, id: number, isPass: boolean)
 	if priceCache[key] or id == 0 then
@@ -173,12 +213,7 @@ local function fetchPrice(key: string, id: number, isPass: boolean)
 	end
 	priceCache[key] = "…"
 	task.spawn(function()
-		local ok, info = pcall(
-			MarketplaceService.GetProductInfo,
-			MarketplaceService,
-			id,
-			if isPass then Enum.InfoType.GamePass else Enum.InfoType.Product
-		)
+		local ok, info = pcall(MarketplaceService.GetProductInfo, MarketplaceService, id, if isPass then Enum.InfoType.GamePass else Enum.InfoType.Product)
 		if ok and info and info.PriceInRobux then
 			priceCache[key] = "R$ " .. info.PriceInRobux
 		else
@@ -190,6 +225,74 @@ local function fetchPrice(key: string, id: number, isPass: boolean)
 	end)
 end
 
+-- ===== Pestañas =====
+
+local function renderUpgrades()
+	local level = attr("BedLevel", 0)
+	local mult = attr("SleepMultiplier", 1)
+	local maxBed = level >= GameConfig.Bed.MaxLevel
+	local nextGain = string.format("%.2f", Formulas.bedGain(level + 1, mult))
+	card(1, {
+		Title = Loc.t("ui.upgradeBed", { level = level }),
+		Subtitle = "",
+		Icon = Products.UpgradeIcons.UpgradeBed,
+		Stat = if maxBed then Loc.t("ui.maxed") else Loc.t("ui.upgradeBed.desc", { gain = nextGain }),
+		Buttons = {
+			{
+				Text = if maxBed then Loc.t("ui.maxed") else "💤 " .. Format.number(Formulas.bedUpgradeCost(level)),
+				Color = ZZZ_COLOR,
+				Enabled = not maxBed,
+				OnClick = function()
+					request("UpgradeBed")
+				end,
+			},
+		},
+	})
+
+	local baseSlots = attr("BaseJarSlots", GameConfig.Jars.StartingSlots)
+	local maxJars = baseSlots >= GameConfig.Jars.MaxSlots
+	card(2, {
+		Title = Loc.t("ui.buyJar", { slots = attr("JarSlots", baseSlots), max = GameConfig.Jars.MaxSlots }),
+		Subtitle = "",
+		Icon = Products.UpgradeIcons.BuyJar,
+		Stat = Loc.t("ui.buyJar.desc"),
+		Buttons = {
+			{
+				Text = if maxJars then Loc.t("ui.maxed") else "💤 " .. Format.number(Formulas.jarCost(baseSlots)),
+				Color = ZZZ_COLOR,
+				Enabled = not maxJars,
+				OnClick = function()
+					request("BuyJar")
+				end,
+			},
+		},
+	})
+end
+
+local function renderWorlds()
+	local unlocked = decodeAttr("Unlocked", {})
+	for i, world in Worlds do
+		local isUnlocked = table.find(unlocked, world.Id) ~= nil
+		local prevUnlocked = i == 1 or table.find(unlocked, Worlds[i - 1].Id) ~= nil
+		card(i, {
+			Title = Loc.t("world." .. world.Id),
+			Subtitle = Loc.t("ui.stageSign", { n = i, world = "" }),
+			Icon = Products.UpgradeIcons.World,
+			Stat = Loc.t("ui.worldInfo", { speed = world.NightmareSpeed, mult = world.Multiplier }),
+			Buttons = {
+				{
+					Text = if isUnlocked then Loc.t("ui.unlocked") else "💤 " .. Format.number(world.UnlockCost),
+					Color = ZZZ_COLOR,
+					Enabled = not isUnlocked and prevUnlocked,
+					OnClick = function()
+						request("UnlockWorld", world.Id)
+					end,
+				},
+			},
+		})
+	end
+end
+
 local function renderStore()
 	local passes = decodeAttr("Passes", {})
 	for i, key in Products.Order do
@@ -197,20 +300,33 @@ local function renderStore()
 		local product = Products.DevProducts[key]
 		local item = pass or product
 		if item then
-			local title = Loc.t("product." .. key .. ".name")
-			local desc = Loc.t("product." .. key .. ".desc")
+			local buttonText, enabled
 			if item.Id == 0 then
-				row(i, title, desc, Loc.t("ui.unavailable"), false, nil, item)
+				buttonText, enabled = Loc.t("ui.unavailable"), false
 			elseif pass and passes[key] then
-				row(i, title, desc, Loc.t("ui.owned"), false, nil, item)
+				buttonText, enabled = Loc.t("ui.owned"), false
 			else
 				fetchPrice(key, item.Id, pass ~= nil)
 				local price = priceCache[key]
-				local text = if price and price ~= "…" then price else Loc.t("ui.buy")
-				row(i, title, desc, text, true, function()
-					request("Purchase", key)
-				end, item)
+				buttonText = if price and price ~= "…" then price else Loc.t("ui.buy")
+				enabled = true
 			end
+			card(i, {
+				Title = Loc.t("product." .. key .. ".name"),
+				Subtitle = if pass then "∞" else "",
+				Icon = item,
+				Stat = Loc.t("product." .. key .. ".desc"),
+				Buttons = {
+					{
+						Text = buttonText,
+						Color = ROBUX_COLOR,
+						Enabled = enabled,
+						OnClick = function()
+							request("Purchase", key)
+						end,
+					},
+				},
+			})
 		end
 	end
 end
@@ -228,80 +344,145 @@ function ShopController.render()
 		renderStore()
 	end
 	for id, button in tabButtons do
-		button.BackgroundColor3 = if id == currentTab then UI.Theme.Accent else UI.Theme.PanelLight
+		local active = id == currentTab
+		button.BackgroundColor3 = if active then Color3.fromRGB(255, 200, 70) else Color3.fromRGB(70, 60, 110)
+		button.TextColor3 = if active then Color3.fromRGB(60, 35, 10) else Color3.new(1, 1, 1)
 		button.Text = Loc.t("ui.tab." .. id)
 	end
-	frame.Title.Text = "🛒 " .. Loc.t("ui.shop")
+	if title then
+		title.Text = "🛒 " .. Loc.t("ui.shop")
+	end
+end
+
+local function show(visible: boolean)
+	if not frame then
+		return
+	end
+	if visible and not frame.Visible then
+		frame.Visible = true
+		local scale = frame:FindFirstChild("Pop") :: UIScale?
+		if scale then
+			scale.Scale = 0.85
+			TweenService:Create(scale, BOUNCE, { Scale = 1 }):Play()
+		end
+	elseif not visible then
+		frame.Visible = false
+	end
+	ShopController.render()
 end
 
 -- Abre la tienda directo en una pestaña (la usan los puestos del Mercado de Sueños)
 function ShopController.open(tab: string?)
-	if not frame then
-		return
-	end
 	if tab and tabButtons[tab] then
 		currentTab = tab
 	end
-	frame.Visible = true
-	ShopController.render()
+	show(true)
 end
 
 function ShopController.toggle()
-	if not frame then
-		return
-	end
-	frame.Visible = not frame.Visible
-	ShopController.render()
+	show(not (frame and frame.Visible))
 end
+
+-- ===== Construcción =====
 
 local function build()
 	local gui = HudController.Gui :: ScreenGui
 	frame = UI.new("Frame", {
 		Name = "Shop",
 		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0.5, 0.55),
-		Size = UDim2.fromOffset(560, 440),
-		BackgroundColor3 = UI.Theme.Panel,
+		Position = UDim2.fromScale(0.5, 0.52),
+		Size = UDim2.fromOffset(780, 500),
+		BackgroundColor3 = Color3.fromRGB(28, 24, 40),
 		Visible = false,
+		ZIndex = 10,
 		Parent = gui,
-	}, { UI.corner(16), UI.stroke(UI.Theme.Accent, 3) })
+	}, {
+		UI.corner(18),
+		UI.stroke(Color3.fromRGB(15, 10, 25), 5),
+	})
 	local f = frame :: Frame
+	UI.new("UIScale", { Name = "Pop", Parent = f })
 
-	-- Se ajusta al tamaño de pantalla (PC y celular)
-	local scale = UI.new("UIScale", { Parent = f })
+	-- El tamaño del panel se ajusta a la pantalla; todo lo de adentro va en Scale
+	local holder = UI.new("Frame", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Parent = f })
 	local function rescale()
 		local camera = workspace.CurrentCamera
 		if camera then
 			local vp = camera.ViewportSize
-			scale.Scale = math.clamp(math.min(vp.X / 620, vp.Y / 520), 0.5, 1.4)
+			local s = math.clamp(math.min(vp.X / 860, vp.Y / 580), 0.45, 1.4)
+			f.Size = UDim2.fromOffset(780 * s, 500 * s)
 		end
 	end
 	rescale()
 	workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(rescale)
 
-	UI.label({ Name = "Title", Position = UDim2.fromOffset(16, 8), Size = UDim2.new(1, -80, 0, 40), TextXAlignment = Enum.TextXAlignment.Left, MaxTextSize = 32, Parent = f })
-	local close = UI.button({
-		AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.new(1, -10, 0, 10),
-		Size = UDim2.fromOffset(40, 40),
-		Text = "X",
-		BackgroundColor3 = Color3.fromRGB(230, 80, 100),
-		Parent = f,
+	-- Encabezado rosa con rayas diagonales y X grande
+	local header = UI.new("Frame", {
+		Size = UDim2.fromScale(1, 0.15),
+		BackgroundColor3 = HEADER,
+		Parent = holder,
+	}, {
+		UI.corner(18),
+		UI.new("UIGradient", { Color = ColorSequence.new(Color3.fromRGB(255, 130, 220), Color3.fromRGB(220, 70, 190)), Rotation = 90 }),
 	})
+	for k = 0, 5 do
+		UI.new("Frame", {
+			Position = UDim2.fromScale(0.5 + k * 0.06, -0.2),
+			Size = UDim2.fromScale(0.025, 1.4),
+			Rotation = 25,
+			BackgroundColor3 = Color3.new(1, 1, 1),
+			BackgroundTransparency = 0.8,
+			BorderSizePixel = 0,
+			Parent = header,
+		})
+	end
+	header.ClipsDescendants = true
+	title = outlinedText({ Position = UDim2.fromScale(0.03, 0.12), Size = UDim2.fromScale(0.6, 0.76), TextXAlignment = Enum.TextXAlignment.Left, Parent = header })
+	local close = UI.new("TextButton", {
+		AnchorPoint = Vector2.new(1, 0.5),
+		Position = UDim2.fromScale(0.985, 0.5),
+		Size = UDim2.fromScale(0.08, 0.8),
+		AutoButtonColor = false,
+		BackgroundColor3 = Color3.fromRGB(230, 50, 60),
+		Font = FONT,
+		TextScaled = true,
+		TextColor3 = Color3.new(1, 1, 1),
+		TextStrokeTransparency = 0,
+		Text = "X",
+		Parent = header,
+	}, {
+		UI.new("UIAspectRatioConstraint", { AspectRatio = 1.1 }),
+		UI.corner(10),
+		UI.stroke(Color3.fromRGB(40, 10, 15), 3),
+		UI.new("UIPadding", { PaddingTop = UDim.new(0.12, 0), PaddingBottom = UDim.new(0.12, 0) }),
+	})
+	pressable(close)
 	close.Activated:Connect(ShopController.toggle)
 
+	-- Pestañas
 	local tabs = UI.new("Frame", {
-		Position = UDim2.fromOffset(12, 56),
-		Size = UDim2.new(1, -24, 0, 40),
+		Position = UDim2.fromScale(0.03, 0.17),
+		Size = UDim2.fromScale(0.94, 0.08),
 		BackgroundTransparency = 1,
-		Parent = f,
+		Parent = holder,
 	}, {
-		UI.new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 8) }),
+		UI.new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0.015, 0), SortOrder = Enum.SortOrder.LayoutOrder }),
 	})
-	-- La pestaña Mundos sólo existe si las etapas se compran
 	local tabIds = if GameConfig.Progression.RequireUnlock then { "upgrades", "worlds", "store" } else { "upgrades", "store" }
 	for order, id in tabIds do
-		local button = UI.button({ LayoutOrder = order, Size = UDim2.new(1 / #tabIds, -6, 1, 0), Parent = tabs })
+		local button = UI.new("TextButton", {
+			LayoutOrder = order,
+			Size = UDim2.fromScale(0.22, 1),
+			AutoButtonColor = false,
+			Font = FONT,
+			TextScaled = true,
+			Parent = tabs,
+		}, {
+			UI.corner(10),
+			UI.stroke(Color3.fromRGB(20, 10, 30), 2),
+			UI.new("UIPadding", { PaddingTop = UDim.new(0.15, 0), PaddingBottom = UDim.new(0.15, 0) }),
+		})
+		pressable(button)
 		button.Activated:Connect(function()
 			currentTab = id
 			ShopController.render()
@@ -309,18 +490,34 @@ local function build()
 		tabButtons[id] = button
 	end
 
+	-- Cuadrícula de tarjetas (3 por fila, se desliza si hay más)
 	content = UI.new("ScrollingFrame", {
-		Position = UDim2.fromOffset(12, 104),
-		Size = UDim2.new(1, -24, 1, -116),
+		Position = UDim2.fromScale(0.03, 0.28),
+		Size = UDim2.fromScale(0.94, 0.69),
 		BackgroundTransparency = 1,
 		BorderSizePixel = 0,
 		ScrollBarThickness = 6,
 		AutomaticCanvasSize = Enum.AutomaticSize.Y,
 		CanvasSize = UDim2.new(),
-		Parent = f,
+		Parent = holder,
 	}, {
-		UI.new("UIListLayout", { Padding = UDim.new(0, 8), SortOrder = Enum.SortOrder.LayoutOrder }),
+		UI.new("UIGridLayout", {
+			CellSize = UDim2.new(0.315, 0, 0, 10), -- la altura se fija abajo según el ancho
+			CellPadding = UDim2.new(0.02, 0, 0, 10),
+			SortOrder = Enum.SortOrder.LayoutOrder,
+			HorizontalAlignment = Enum.HorizontalAlignment.Center,
+		}),
+		UI.new("UIPadding", { PaddingTop = UDim.new(0, 4), PaddingBottom = UDim.new(0, 4) }),
 	})
+	local scroller = content :: ScrollingFrame
+	local grid = scroller:FindFirstChildOfClass("UIGridLayout") :: UIGridLayout
+	local function sizeCells()
+		local w = scroller.AbsoluteSize.X * 0.315
+		grid.CellSize = UDim2.new(0.315, 0, 0, math.floor(w * 1.3)) -- tarjetas verticales
+		grid.CellPadding = UDim2.new(0.02, 0, 0, math.floor(w * 0.06))
+	end
+	sizeCells()
+	scroller:GetPropertyChangedSignal("AbsoluteSize"):Connect(sizeCells)
 end
 
 function ShopController.init()
@@ -336,7 +533,7 @@ function ShopController.init()
 	Loc.Changed:Connect(ShopController.render)
 
 	-- Puestos del Mercado de Sueños: su prompt trae el Attribute OpenShopTab
-	game:GetService("ProximityPromptService").PromptTriggered:Connect(function(prompt)
+	ProximityPromptService.PromptTriggered:Connect(function(prompt)
 		local tab = prompt:GetAttribute("OpenShopTab")
 		if type(tab) == "string" then
 			ShopController.open(tab)
