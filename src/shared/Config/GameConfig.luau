@@ -17,6 +17,15 @@ return {
 		ZzzButtonAmount = 10000,
 	},
 
+	-- Giro (grados) para los modelos personalizados de ReplicatedStorage.Assets,
+	-- por si la IA los generó mirando hacia otro lado. Si una pesadilla llega de lado,
+	-- prueba 90 o -90; si llega de espaldas, 180. Se puede ajustar una por una con
+	-- "Yaw" en Nightmares.luau / Dreams.luau, o con el Attribute YawOffset en el modelo.
+	CustomModelYaw = {
+		Nightmares = 90,
+		Dreams = 0,
+	},
+
 	Progression = {
 		-- false = todas las etapas abiertas y seguidas (la velocidad es lo que te deja avanzar)
 		-- true  = hay que comprar cada etapa con Zzz (puertas + pestaña Mundos)

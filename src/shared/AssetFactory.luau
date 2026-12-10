@@ -16,7 +16,7 @@ local AssetFactory = {}
 -- Se escala solo para caber en targetSize, se envuelve en una hitbox invisible de ese tamaño
 -- (así la persecución no cambia) y todo queda soldado. Attribute opcional en el asset:
 --   YawOffset (grados) si el modelo no mira hacia el frente (-Z).
-local function findOverride(category: string, id: string, targetSize: Vector3): Model?
+local function findOverride(category: string, id: string, targetSize: Vector3, configYaw: number?): Model?
 	local assets = ReplicatedStorage:FindFirstChild("Assets")
 	local folder = assets and assets:FindFirstChild(category)
 	local source = folder and folder:FindFirstChild(id)
@@ -34,8 +34,12 @@ local function findOverride(category: string, id: string, targetSize: Vector3): 
 	model.WorldPivot = CFrame.new(model:GetBoundingBox().Position)
 
 	-- Girar si hace falta y escalar para caber en la caja objetivo
+	-- Prioridad: Attribute YawOffset del modelo > Yaw de la config del bicho > giro general
 	local yaw = source:GetAttribute("YawOffset")
-	if type(yaw) == "number" and yaw ~= 0 then
+	if type(yaw) ~= "number" then
+		yaw = configYaw or GameConfig.CustomModelYaw[category] or 0
+	end
+	if yaw ~= 0 then
 		model:PivotTo(model:GetPivot() * CFrame.Angles(0, math.rad(yaw), 0))
 	end
 	local _, size = model:GetBoundingBox()
@@ -397,7 +401,7 @@ end
 function AssetFactory.makeDream(dreamId: string, rarityId: string, hideRarity: boolean?): Model
 	local def = Dreams.Dreams[dreamId]
 	local rarity = Formulas.getRarity(rarityId) or Dreams.Rarities[1]
-	local model = findOverride("Dreams", dreamId, Vector3.one * (def and def.Size or 3))
+	local model = findOverride("Dreams", dreamId, Vector3.one * (def and def.Size or 3), def and def.Yaw)
 
 	if not model and def and DREAM_BUILDERS[dreamId] then
 		model = DREAM_BUILDERS[dreamId](def)
@@ -620,7 +624,7 @@ end
 
 function AssetFactory.makeNightmare(nightmareId: string): Model
 	local def = Nightmares[nightmareId]
-	local model = findOverride("Nightmares", nightmareId, def and def.Size or Vector3.new(8, 10, 8))
+	local model = findOverride("Nightmares", nightmareId, def and def.Size or Vector3.new(8, 10, 8), def and def.Yaw)
 
 	if not model and def and NIGHTMARE_BUILDERS[nightmareId] then
 		model = NIGHTMARE_BUILDERS[nightmareId](def)
