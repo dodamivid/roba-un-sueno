@@ -345,7 +345,11 @@ local function buildWorld(parent: Instance, index: number, world, zStart: number
 		Rng = Random.new(index * 1000 + 7),
 		Blocked = blocked,
 		Part = function(props)
-			return part(folder, props)
+			local p = part(folder, props)
+			p.CastShadow = false -- la decoración no proyecta sombra: rinde mucho mejor
+			p.CanQuery = p.CanCollide
+			p.CanTouch = false
+			return p
 		end,
 		Nest = nest,
 		NestPosition = nestPos,

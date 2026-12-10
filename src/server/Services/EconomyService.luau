@@ -150,7 +150,9 @@ function EconomyService.init(notifyFn)
 			for _, player in Players:GetPlayers() do
 				local income = DataService.income(player)
 				if income > 0 then
-					EconomyService.addZzz(player, income * GameConfig.Income.TickSeconds)
+					DataService.updateLight(player, function(d)
+						d.Zzz += income * GameConfig.Income.TickSeconds
+					end)
 				end
 			end
 		end

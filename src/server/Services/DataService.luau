@@ -164,6 +164,29 @@ function DataService.sync(player: Player)
 	end
 end
 
+-- Versión ligera para cambios frecuentes (ingreso cada segundo, dormir):
+-- sólo replica Zzz/Speed y la velocidad del personaje, sin re-codificar frascos ni pases.
+function DataService.updateLight(player: Player, fn: (any) -> ())
+	local session = sessions[player]
+	if not session then
+		return
+	end
+	local data = session.Data
+	fn(data)
+	player:SetAttribute("Zzz", data.Zzz)
+	player:SetAttribute("Speed", data.Speed)
+	local leaderstats = player:FindFirstChild("leaderstats")
+	if leaderstats then
+		leaderstats["💤"].Value = math.floor(data.Zzz)
+		leaderstats["⚡"].Value = math.floor(data.Speed)
+	end
+	local character = player.Character
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	if humanoid then
+		humanoid.WalkSpeed = Formulas.walkSpeed(data.Speed, DataService.speedBonus(player))
+	end
+end
+
 -- Llamar después de cambiar datos
 function DataService.update(player: Player, fn: (any) -> ())
 	local data = DataService.get(player)

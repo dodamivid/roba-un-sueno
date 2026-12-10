@@ -115,7 +115,7 @@ function BedService.init(map)
 					then
 						BedService.stop(player)
 					else
-						DataService.update(player, function(data)
+						DataService.updateLight(player, function(data)
 							local mult = DataService.passValue(player, "SleepMultiplier", 1)
 							data.Speed += Formulas.bedGain(data.BedLevel, mult)
 						end)
