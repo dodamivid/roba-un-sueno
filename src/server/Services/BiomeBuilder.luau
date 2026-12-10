@@ -1473,6 +1473,613 @@ function Attic.DecorateNest(ctx)
 	end
 end
 
+-- Utilidad: tiñe las paredes laterales de la etapa
+local function styleWalls(ctx, color: Color3, material: Enum.Material, transparency: number)
+	for _, child in ctx.Folder:GetChildren() do
+		if child.Name == "Wall" and child:IsA("BasePart") then
+			child.Color = color
+			child.Material = material
+			child.Transparency = transparency
+		end
+	end
+end
+
+-- ===== Estilo Shroom (Bosque de Hongos Brillantes) =====
+
+local Shroom = {}
+
+local SHR = {
+	Moss = Color3.fromRGB(35, 70, 45),
+	MossLight = Color3.fromRGB(60, 110, 70),
+	Stem = Color3.fromRGB(235, 225, 200),
+	Caps = { Color3.fromRGB(255, 80, 170), Color3.fromRGB(90, 230, 255), Color3.fromRGB(170, 110, 255), Color3.fromRGB(120, 255, 170) },
+	Spot = Color3.fromRGB(255, 255, 230),
+	Firefly = Color3.fromRGB(255, 240, 120),
+	Spore = Color3.fromRGB(255, 150, 220),
+	Bark = Color3.fromRGB(70, 50, 40),
+	Vine = Color3.fromRGB(110, 255, 160),
+	Rock = Color3.fromRGB(80, 90, 85),
+}
+
+-- Hongo: tallo + sombrero (bola) con "panza" de discos + puntitos que brillan
+local function mushroom(ctx, base: Vector3, scale: number, capColor: Color3?)
+	local rng = ctx.Rng
+	local color = capColor or pick(rng, SHR.Caps)
+	local h = rng:NextNumber(4, 7) * scale
+	local stemD = rng:NextNumber(1.4, 2.2) * scale
+	cylinder(ctx, "ShroomStem", h, stemD, base + Vector3.new(0, h / 2, 0), SHR.Stem, { CanCollide = scale > 1 })
+	local capD = stemD * rng:NextNumber(2.8, 3.6)
+	local capPos = base + Vector3.new(0, h, 0)
+	ball(ctx, "ShroomCap", capD, capPos + Vector3.new(0, capD * 0.12, 0), color, { Material = Enum.Material.Neon, Transparency = 0.05, CanCollide = false })
+	cylinder(ctx, "ShroomGills", 0.5 * scale, capD * 1.02, capPos - Vector3.new(0, capD * 0.12, 0), color:Lerp(Color3.new(0, 0, 0), 0.35), { CanCollide = false })
+	for _ = 1, rng:NextInteger(4, 7) do
+		local a = rng:NextNumber(0, math.pi * 2)
+		local up = rng:NextNumber(0.3, 0.9)
+		local dir = Vector3.new(math.cos(a) * (1 - up * 0.5), up, math.sin(a) * (1 - up * 0.5)).Unit
+		ball(ctx, "ShroomSpot", capD * 0.16, capPos + Vector3.new(0, capD * 0.12, 0) + dir * capD * 0.48, SHR.Spot, { Material = Enum.Material.Neon, CanCollide = false })
+	end
+	if scale > 1.2 then
+		pointLight(ctx.Part({ Name = "ShroomGlow", Size = Vector3.one * 0.2, CFrame = CFrame.new(capPos), Transparency = 1, CanCollide = false }), color, 16 * scale, 1.2)
+	end
+end
+
+local function giantShroom(ctx, base: Vector3)
+	mushroom(ctx, base, ctx.Rng:NextNumber(1.6, 2.4))
+end
+
+local function shroomCluster(ctx, base: Vector3)
+	local rng = ctx.Rng
+	local color = pick(rng, SHR.Caps)
+	for _ = 1, rng:NextInteger(3, 6) do
+		mushroom(ctx, base + Vector3.new(rng:NextNumber(-2.5, 2.5), 0, rng:NextNumber(-2.5, 2.5)), rng:NextNumber(0.35, 0.7), color)
+	end
+end
+
+local function fireflies(ctx, center: Vector3)
+	local rng = ctx.Rng
+	for _ = 1, rng:NextInteger(6, 10) do
+		local p = ball(ctx, "Firefly", rng:NextNumber(0.25, 0.45), center + Vector3.new(rng:NextNumber(-5, 5), rng:NextNumber(-3, 3), rng:NextNumber(-5, 5)), SHR.Firefly, { Material = Enum.Material.Neon, CanCollide = false })
+		if rng:NextNumber() < 0.25 then
+			p:AddTag("Flicker")
+		end
+	end
+end
+
+local function spores(ctx, center: Vector3)
+	local rng = ctx.Rng
+	for _ = 1, rng:NextInteger(8, 14) do
+		ball(ctx, "Spore", rng:NextNumber(0.3, 0.7), center + Vector3.new(rng:NextNumber(-4, 4), rng:NextNumber(-4, 4), rng:NextNumber(-4, 4)), SHR.Spore, { Material = Enum.Material.Neon, Transparency = 0.3, CanCollide = false })
+	end
+end
+
+local function glowFern(ctx, base: Vector3)
+	local rng = ctx.Rng
+	for i = 1, rng:NextInteger(5, 8) do
+		local a = i * 0.9 + rng:NextNumber(-0.2, 0.2)
+		local len = rng:NextNumber(2.5, 4)
+		ctx.Part({
+			Name = "Fern",
+			Size = Vector3.new(0.6, len, 0.15),
+			CFrame = CFrame.new(base) * CFrame.Angles(0, a, 0) * CFrame.Angles(math.rad(35), 0, 0) * CFrame.new(0, len / 2, 0),
+			Color = SHR.Vine,
+			Material = Enum.Material.Neon,
+			Transparency = 0.15,
+			CanCollide = false,
+		})
+	end
+end
+
+local function vineTree(ctx, base: Vector3)
+	local rng = ctx.Rng
+	local h = rng:NextNumber(12, 18)
+	cylinder(ctx, "TreeTrunk", h, 2.4, base + Vector3.new(0, h / 2, 0), SHR.Bark, { Material = Enum.Material.Wood, CanCollide = true })
+	for i = 1, 3 do
+		local a = i * 2.1 + rng:NextNumber(-0.3, 0.3)
+		local len = rng:NextNumber(4, 6)
+		ctx.Part({ Name = "Branch", Size = Vector3.new(len, 0.9, 0.9), CFrame = CFrame.new(base + Vector3.new(0, h - i * 2, 0)) * CFrame.Angles(0, a, math.rad(25)) * CFrame.new(len / 2, 0, 0), Color = SHR.Bark, Material = Enum.Material.Wood, CanCollide = false })
+	end
+	ball(ctx, "Canopy", rng:NextNumber(7, 10), base + Vector3.new(0, h + 2, 0), SHR.MossLight, { Material = Enum.Material.Grass, CanCollide = false })
+	-- lianas de luz colgando
+	for i = 1, 5 do
+		local a = i / 5 * math.pi * 2
+		local len = rng:NextNumber(4, 8)
+		ctx.Part({ Name = "GlowVine", Size = Vector3.new(0.2, len, 0.2), CFrame = CFrame.new(base + Vector3.new(math.cos(a) * 3.5, h + 1 - len / 2, math.sin(a) * 3.5)), Color = SHR.Vine, Material = Enum.Material.Neon, CanCollide = false })
+	end
+end
+
+local function mossRock(ctx, base: Vector3)
+	local s = ctx.Rng:NextNumber(2.5, 5)
+	ball(ctx, "MossRock", s, base + Vector3.new(0, s * 0.3, 0), SHR.Rock, { Material = Enum.Material.Slate, CanCollide = true })
+	ball(ctx, "MossTop", s * 0.8, base + Vector3.new(0, s * 0.5, 0), SHR.MossLight, { Material = Enum.Material.Grass, CanCollide = false })
+end
+
+function Shroom.Decorate(ctx)
+	local o = ctx.Origin
+	if ctx.Floor then
+		ctx.Floor.Color = SHR.Moss
+		ctx.Floor.Material = Enum.Material.Grass
+	end
+	styleWalls(ctx, Color3.fromRGB(25, 45, 35), Enum.Material.Grass, 0.2)
+	-- Camino de piedras que brillan
+	for z = ctx.ZStart + 4, ctx.ZStart + ctx.Length - 4, 5 do
+		local x = math.sin(z * 0.08) * 3
+		ctx.Part({ Name = "GlowStone", Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.3, 3.4, 3.4), CFrame = CFrame.new(o + Vector3.new(x, 0.1, z)) * UP, Color = Color3.fromRGB(120, 220, 200), Material = Enum.Material.Neon, Transparency = 0.35, CanCollide = false })
+	end
+	scatter(ctx, {
+		{ Fn = giantShroom, Size = 9, Weight = 4 },
+		{ Fn = shroomCluster, Size = 6, Weight = 4 },
+		{ Fn = vineTree, Size = 9, Weight = 2, MinX = 18 },
+		{ Fn = glowFern, Size = 4, Weight = 3 },
+		{ Fn = mossRock, Size = 5, Weight = 2 },
+		{ Fn = fireflies, Size = 8, Weight = 3, Height = { 3, 10 } },
+		{ Fn = spores, Size = 8, Weight = 2, Height = { 8, 18 } },
+	}, ctx.World.Theme.PropCount)
+end
+
+function Shroom.DecorateNest(ctx)
+	local c = ctx.NestPosition
+	ctx.Nest.Color = SHR.MossLight
+	ctx.Nest.Material = Enum.Material.Grass
+	-- Anillo de hadas: hongos chiquitos en círculo
+	for i = 1, 12 do
+		local a = i / 12 * math.pi * 2
+		mushroom(ctx, Vector3.new(c.X + math.cos(a) * 8.5, 0, c.Z + math.sin(a) * 8.5), 0.45, SHR.Caps[(i % #SHR.Caps) + 1])
+	end
+	fireflies(ctx, c + Vector3.new(0, 5, 0))
+	nestGlow(ctx, SHR.Vine)
+end
+
+-- ===== Estilo Desert (Desierto de los Relojes) =====
+
+local Desert = {}
+
+local DST = {
+	Sand = Color3.fromRGB(235, 195, 125),
+	SandDark = Color3.fromRGB(210, 165, 95),
+	Gold = Color3.fromRGB(255, 200, 70),
+	ClockFace = Color3.fromRGB(250, 245, 230),
+	Hand = Color3.fromRGB(40, 30, 30),
+	Wood = Color3.fromRGB(140, 90, 50),
+	Glass = Color3.fromRGB(200, 230, 255),
+	Cactus = Color3.fromRGB(90, 170, 100),
+	Flower = Color3.fromRGB(255, 110, 150),
+	Stone = Color3.fromRGB(215, 180, 120),
+	Sky = Color3.fromRGB(255, 170, 90),
+}
+
+-- Duna: bola grande medio enterrada
+local function dune(ctx, base: Vector3)
+	local s = ctx.Rng:NextNumber(10, 18)
+	ball(ctx, "Dune", s, base - Vector3.new(0, s * 0.35, 0), if ctx.Rng:NextNumber() < 0.5 then DST.Sand else DST.SandDark, { Material = Enum.Material.Sand, CanCollide = false })
+end
+
+-- Reloj derretido (estilo Dalí): cara del reloj + parte que "escurre" sobre una rama
+local function meltingClock(ctx, base: Vector3)
+	local rng = ctx.Rng
+	local h = rng:NextNumber(4, 7)
+	local root = CFrame.new(base) * CFrame.Angles(0, rng:NextNumber(0, math.pi * 2), 0)
+	ctx.Part({ Name = "ClockBranch", Size = Vector3.new(0.6, h, 0.6), CFrame = root * CFrame.new(0, h / 2, 0) * CFrame.Angles(0, 0, math.rad(10)), Color = DST.Wood, Material = Enum.Material.Wood, CanCollide = true })
+	ctx.Part({ Name = "ClockArm", Size = Vector3.new(4, 0.5, 0.5), CFrame = root * CFrame.new(1.6, h, 0), Color = DST.Wood, Material = Enum.Material.Wood, CanCollide = false })
+	local top = root * CFrame.new(2.2, h + 0.3, 0)
+	ctx.Part({ Name = "ClockTop", Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.3, 3.2, 3.2), CFrame = top * CFrame.Angles(0, 0, math.rad(90)), Color = DST.ClockFace, CanCollide = false })
+	ctx.Part({ Name = "ClockRim", Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.25, 3.5, 3.5), CFrame = top * CFrame.new(0, -0.05, 0) * CFrame.Angles(0, 0, math.rad(90)), Color = DST.Gold, Material = Enum.Material.Metal, CanCollide = false })
+	-- la parte que escurre hacia abajo
+	ctx.Part({ Name = "ClockDrip", Size = Vector3.new(0.3, 2.6, 2.2), CFrame = top * CFrame.new(1.7, -1.1, 0), Color = DST.ClockFace, CanCollide = false })
+	ctx.Part({ Name = "ClockDripRim", Size = Vector3.new(0.35, 2.6, 0.2), CFrame = top * CFrame.new(1.72, -1.1, 1.15), Color = DST.Gold, Material = Enum.Material.Metal, CanCollide = false })
+	for i, len in { 1, 1.4 } do
+		ctx.Part({ Name = "ClockHand", Size = Vector3.new(0.12, 0.1, len), CFrame = top * CFrame.new(0, 0.2, 0) * CFrame.Angles(0, rng:NextNumber(0, math.pi * 2), 0) * CFrame.new(0, 0, -len / 2), Color = if i == 1 then DST.Hand else Color3.fromRGB(200, 40, 40), CanCollide = false })
+	end
+end
+
+local function hourglass(ctx, base: Vector3)
+	local rng = ctx.Rng
+	local s = rng:NextNumber(1, 1.6)
+	local function disc(y, d, color, mat, transp)
+		cylinder(ctx, "Hourglass", 0.8 * s, d * s, base + Vector3.new(0, y * s, 0), color, { Material = mat, Transparency = transp, CanCollide = false })
+	end
+	disc(0.4, 5, DST.Wood, Enum.Material.Wood, 0)
+	disc(9.6, 5, DST.Wood, Enum.Material.Wood, 0)
+	for _, x in { -2, 2 } do
+		cylinder(ctx, "HourglassPost", 9 * s, 0.4 * s, base + Vector3.new(x * s, 5 * s, 0), DST.Wood, { Material = Enum.Material.Wood, CanCollide = false })
+	end
+	-- vidrio: discos que se angostan al centro y arena abajo
+	local widths = { 3.6, 3.2, 2.4, 1.4, 0.6, 1.4, 2.4, 3.2, 3.6 }
+	for i, wdt in widths do
+		local y = 0.8 + i * 0.95
+		disc(y, wdt, DST.Glass, Enum.Material.Glass, 0.55)
+		if i >= 6 then
+			disc(y - 0.1, wdt * 0.85, DST.Gold, Enum.Material.Sand, 0)
+		end
+	end
+	ctx.Part({ Name = "SandStream", Size = Vector3.new(0.15 * s, 3 * s, 0.15 * s), CFrame = CFrame.new(base + Vector3.new(0, 5.6 * s, 0)), Color = DST.Gold, Material = Enum.Material.Neon, CanCollide = false })
+	pointLight(ctx.Part({ Name = "HourglassGlow", Size = Vector3.one * 0.2, CFrame = CFrame.new(base + Vector3.new(0, 5 * s, 0)), Transparency = 1, CanCollide = false }), DST.Gold, 12, 1)
+end
+
+local function cactus(ctx, base: Vector3)
+	local rng = ctx.Rng
+	local h = rng:NextNumber(5, 9)
+	cylinder(ctx, "Cactus", h, 1.6, base + Vector3.new(0, h / 2, 0), DST.Cactus, { CanCollide = true })
+	ball(ctx, "CactusTop", 1.6, base + Vector3.new(0, h, 0), DST.Cactus, { CanCollide = false })
+	for _, side in { -1, 1 } do
+		local armY = rng:NextNumber(h * 0.35, h * 0.6)
+		ctx.Part({ Name = "CactusArmH", Shape = Enum.PartType.Cylinder, Size = Vector3.new(1.6, 1, 1), CFrame = CFrame.new(base + Vector3.new(side * 1.2, armY, 0)), Color = DST.Cactus, CanCollide = false })
+		cylinder(ctx, "CactusArmV", 2.4, 1, base + Vector3.new(side * 2, armY + 1.1, 0), DST.Cactus, { CanCollide = false })
+	end
+	ball(ctx, "CactusFlower", 0.9, base + Vector3.new(0, h + 0.7, 0), DST.Flower, { Material = Enum.Material.Neon, CanCollide = false })
+end
+
+local function stepPyramid(ctx, base: Vector3)
+	local s = ctx.Rng:NextNumber(8, 12)
+	local y = 0
+	for i = 0, 4 do
+		local w = s * (1 - i * 0.2)
+		ctx.Part({ Name = "PyramidStep", Size = Vector3.new(w, 1.6, w), CFrame = CFrame.new(base + Vector3.new(0, y + 0.8, 0)), Color = if i % 2 == 0 then DST.Stone else DST.SandDark, Material = Enum.Material.Sandstone, CanCollide = i == 0 })
+		y += 1.6
+	end
+	ball(ctx, "PyramidOrb", 1.4, base + Vector3.new(0, y + 0.7, 0), DST.Gold, { Material = Enum.Material.Neon, CanCollide = false })
+end
+
+local function floatingGear(ctx, center: Vector3)
+	local rng = ctx.Rng
+	local d = rng:NextNumber(3, 6)
+	local tilt = CFrame.new(center) * CFrame.Angles(rng:NextNumber(-0.6, 0.6), rng:NextNumber(0, math.pi), rng:NextNumber(-0.6, 0.6))
+	ctx.Part({ Name = "Gear", Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.6, d, d), CFrame = tilt, Color = DST.Gold, Material = Enum.Material.Metal, CanCollide = false })
+	local teeth = 10
+	for i = 1, teeth do
+		local a = i / teeth * math.pi * 2
+		ctx.Part({ Name = "GearTooth", Size = Vector3.new(0.6, d * 0.18, d * 0.18), CFrame = tilt * CFrame.Angles(a, 0, 0) * CFrame.new(0, d / 2 + d * 0.06, 0), Color = DST.Gold, Material = Enum.Material.Metal, CanCollide = false })
+	end
+	ctx.Part({ Name = "GearHub", Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.8, d * 0.3, d * 0.3), CFrame = tilt, Color = DST.Hand, CanCollide = false })
+end
+
+function Desert.Decorate(ctx)
+	local o = ctx.Origin
+	if ctx.Floor then
+		ctx.Floor.Color = DST.Sand
+		ctx.Floor.Material = Enum.Material.Sand
+	end
+	styleWalls(ctx, DST.SandDark, Enum.Material.Sandstone, 0)
+	-- Huellas/rayas de viento en la arena
+	for z = ctx.ZStart + 6, ctx.ZStart + ctx.Length - 6, 9 do
+		ctx.Part({ Name = "WindRipple", Size = Vector3.new(ctx.Width * 0.8, 0.06, 0.5), CFrame = CFrame.new(o + Vector3.new(0, 0.04, z)) * CFrame.Angles(0, math.rad(8), 0), Color = DST.SandDark, CanCollide = false })
+	end
+	scatter(ctx, {
+		{ Fn = dune, Size = 10, Weight = 3, MinX = 22 },
+		{ Fn = meltingClock, Size = 6, Weight = 4 },
+		{ Fn = hourglass, Size = 6, Weight = 3 },
+		{ Fn = cactus, Size = 5, Weight = 3 },
+		{ Fn = stepPyramid, Size = 11, Weight = 1, MinX = 22 },
+		{ Fn = floatingGear, Size = 6, Weight = 3, Height = { 10, 22 } },
+	}, ctx.World.Theme.PropCount)
+end
+
+function Desert.DecorateNest(ctx)
+	local c = ctx.NestPosition
+	local top = c.Y + Layout.NestSize.Y / 2
+	ctx.Nest.Color = DST.Stone
+	ctx.Nest.Material = Enum.Material.Sandstone
+	-- Reloj de sol: números alrededor y gnomon
+	for i = 1, 12 do
+		local a = i / 12 * math.pi * 2
+		ctx.Part({ Name = "SundialMark", Size = Vector3.new(0.4, 0.3, 1.4), CFrame = CFrame.new(c.X + math.cos(a) * 6, top + 0.15, c.Z + math.sin(a) * 6) * CFrame.Angles(0, -a, 0), Color = DST.Gold, Material = Enum.Material.Metal, CanCollide = false })
+	end
+	ctx.Part({ Name = "Gnomon", Size = Vector3.new(0.5, 3, 4), CFrame = CFrame.new(c.X, top + 1.2, c.Z + 2) * CFrame.Angles(math.rad(-35), 0, 0), Color = DST.Gold, Material = Enum.Material.Metal, CanCollide = false })
+	for i = 1, 3 do
+		local a = math.rad(200 + i * 45)
+		floatingGear(ctx, Vector3.new(c.X + math.cos(a) * 10, 6 + i, c.Z + math.sin(a) * 10))
+	end
+	nestGlow(ctx, DST.Gold)
+end
+
+-- ===== Estilo Glacier (Glaciar de Sueños Congelados) =====
+
+local Glacier = {}
+
+local GLC = {
+	Ice = Color3.fromRGB(190, 230, 255),
+	Snow = Color3.fromRGB(245, 250, 255),
+	Crystal = Color3.fromRGB(140, 220, 255),
+	CrystalPink = Color3.fromRGB(220, 180, 255),
+	DeepIce = Color3.fromRGB(100, 170, 230),
+	Carrot = Color3.fromRGB(255, 140, 40),
+	Coal = Color3.fromRGB(30, 30, 40),
+	Scarf = Color3.fromRGB(230, 60, 80),
+	Aurora = { Color3.fromRGB(100, 255, 180), Color3.fromRGB(120, 180, 255), Color3.fromRGB(220, 120, 255) },
+}
+
+local function iceCrystal(ctx, base: Vector3)
+	local rng = ctx.Rng
+	local color = if rng:NextNumber() < 0.75 then GLC.Crystal else GLC.CrystalPink
+	for _ = 1, rng:NextInteger(3, 6) do
+		local h = rng:NextNumber(4, 11)
+		ctx.Part({
+			Name = "IceCrystal",
+			Size = Vector3.new(rng:NextNumber(1.2, 2.2), h, rng:NextNumber(1.2, 2.2)),
+			CFrame = CFrame.new(base + Vector3.new(rng:NextNumber(-1.5, 1.5), h / 2 - 0.5, rng:NextNumber(-1.5, 1.5)))
+				* CFrame.Angles(rng:NextNumber(-0.35, 0.35), rng:NextNumber(0, math.pi), rng:NextNumber(-0.35, 0.35)),
+			Color = color,
+			Material = Enum.Material.Glass,
+			Transparency = 0.25,
+			CanCollide = true,
+		})
+	end
+	pointLight(ctx.Part({ Name = "CrystalGlow", Size = Vector3.one * 0.2, CFrame = CFrame.new(base + Vector3.new(0, 3, 0)), Transparency = 1, CanCollide = false }), color, 14, 1)
+end
+
+local function iceberg(ctx, base: Vector3)
+	local rng = ctx.Rng
+	local s = rng:NextNumber(6, 11)
+	ctx.Part({ Name = "Iceberg", Size = Vector3.new(s, s * 0.8, s * 0.9), CFrame = CFrame.new(base + Vector3.new(0, s * 0.3, 0)) * CFrame.Angles(rng:NextNumber(-0.2, 0.2), rng:NextNumber(0, math.pi), rng:NextNumber(-0.2, 0.2)), Color = GLC.DeepIce, Material = Enum.Material.Glacier, CanCollide = true })
+	ctx.Part({ Name = "IcebergSnow", Size = Vector3.new(s * 0.85, 1, s * 0.75), CFrame = CFrame.new(base + Vector3.new(0, s * 0.72, 0)), Color = GLC.Snow, Material = Enum.Material.Snow, CanCollide = false })
+end
+
+local function frozenTree(ctx, base: Vector3)
+	local rng = ctx.Rng
+	local h = rng:NextNumber(3, 4)
+	cylinder(ctx, "FrozenTrunk", h, 0.9, base + Vector3.new(0, h / 2, 0), Color3.fromRGB(120, 100, 90), { Material = Enum.Material.Wood, CanCollide = true })
+	local y = h
+	for i = 1, 3 do
+		local s = 6 - i * 1.4
+		ball(ctx, "SnowyLeaves", s, base + Vector3.new(0, y + s * 0.3, 0), if i % 2 == 0 then GLC.Snow else Color3.fromRGB(200, 235, 245), { Material = Enum.Material.Snow, CanCollide = false })
+		y += s * 0.55
+	end
+	for i = 1, 6 do
+		local a = i / 6 * math.pi * 2
+		ctx.Part({ Name = "Icicle", Size = Vector3.new(0.25, 1.4, 0.25), CFrame = CFrame.new(base + Vector3.new(math.cos(a) * 2.6, h + 0.2, math.sin(a) * 2.6)), Color = GLC.Crystal, Material = Enum.Material.Glass, Transparency = 0.2, CanCollide = false })
+	end
+end
+
+local function igloo(ctx, base: Vector3)
+	local rng = ctx.Rng
+	local s = rng:NextNumber(7, 9)
+	local yaw = CFrame.Angles(0, if base.X < ctx.Origin.X then math.rad(90) else math.rad(-90), 0)
+	ball(ctx, "IglooDome", s, base, GLC.Snow, { Material = Enum.Material.Snow, CanCollide = true })
+	local door = CFrame.new(base) * yaw * CFrame.new(0, 1.2, -s / 2 + 0.6)
+	ctx.Part({ Name = "IglooDoor", Shape = Enum.PartType.Cylinder, Size = Vector3.new(2.4, 2.6, 2.6), CFrame = door * CFrame.Angles(0, math.rad(90), 0), Color = GLC.Snow, Material = Enum.Material.Snow, CanCollide = false })
+	local glow = ctx.Part({ Name = "IglooLight", Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.2, 1.8, 1.8), CFrame = door * CFrame.new(0, 0, -1.25) * CFrame.Angles(0, math.rad(90), 0), Color = Color3.fromRGB(255, 200, 120), Material = Enum.Material.Neon, CanCollide = false })
+	pointLight(glow, Color3.fromRGB(255, 200, 120), 10, 1)
+end
+
+local function snowman(ctx, base: Vector3)
+	local rng = ctx.Rng
+	local yaw = CFrame.Angles(0, rng:NextNumber(-0.6, 0.6), 0)
+	local root = CFrame.new(base) * yaw
+	ctx.Part({ Name = "SnowBottom", Shape = Enum.PartType.Ball, Size = Vector3.one * 3.4, CFrame = root * CFrame.new(0, 1.5, 0), Color = GLC.Snow, Material = Enum.Material.Snow, CanCollide = true })
+	ctx.Part({ Name = "SnowMiddle", Shape = Enum.PartType.Ball, Size = Vector3.one * 2.5, CFrame = root * CFrame.new(0, 3.6, 0), Color = GLC.Snow, Material = Enum.Material.Snow, CanCollide = false })
+	ctx.Part({ Name = "SnowHead", Shape = Enum.PartType.Ball, Size = Vector3.one * 1.8, CFrame = root * CFrame.new(0, 5.2, 0), Color = GLC.Snow, Material = Enum.Material.Snow, CanCollide = false })
+	ctx.Part({ Name = "CarrotNose", Size = Vector3.new(0.25, 0.25, 0.9), CFrame = root * CFrame.new(0, 5.2, -1.2), Color = GLC.Carrot, CanCollide = false })
+	for _, x in { -0.35, 0.35 } do
+		ctx.Part({ Name = "CoalEye", Shape = Enum.PartType.Ball, Size = Vector3.one * 0.25, CFrame = root * CFrame.new(x, 5.5, -0.8), Color = GLC.Coal, CanCollide = false })
+	end
+	ctx.Part({ Name = "Scarf", Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.5, 2.1, 2.1), CFrame = root * CFrame.new(0, 4.5, 0) * UP, Color = GLC.Scarf, Material = Enum.Material.Fabric, CanCollide = false })
+end
+
+local function snowPile(ctx, base: Vector3)
+	for _ = 1, 3 do
+		local s = ctx.Rng:NextNumber(2, 4)
+		ball(ctx, "SnowPile", s, base + Vector3.new(ctx.Rng:NextNumber(-1.5, 1.5), 0, ctx.Rng:NextNumber(-1.5, 1.5)), GLC.Snow, { Material = Enum.Material.Snow, CanCollide = false })
+	end
+end
+
+-- Auroras: listones de luz ondulados en lo alto
+local function auroras(ctx)
+	local o, rng = ctx.Origin, ctx.Rng
+	for band = 1, 3 do
+		local color = GLC.Aurora[band]
+		local y = 28 + band * 4
+		for z = ctx.ZStart, ctx.ZStart + ctx.Length, 6 do
+			local x = math.sin(z * 0.05 + band) * 18
+			ctx.Part({
+				Name = "Aurora",
+				Size = Vector3.new(14, 7, 0.3),
+				CFrame = CFrame.new(o + Vector3.new(x, y + math.sin(z * 0.08 + band) * 3, z)) * CFrame.Angles(0, math.rad(70 + band * 10), 0),
+				Color = color,
+				Material = Enum.Material.Neon,
+				Transparency = 0.75 + rng:NextNumber(0, 0.1),
+				CanCollide = false,
+			})
+		end
+	end
+end
+
+function Glacier.Decorate(ctx)
+	local o = ctx.Origin
+	if ctx.Floor then
+		ctx.Floor.Color = GLC.Ice
+		ctx.Floor.Material = Enum.Material.Ice
+	end
+	styleWalls(ctx, GLC.DeepIce, Enum.Material.Glacier, 0.15)
+	-- Parches de nieve sobre el hielo
+	for i = 1, 14 do
+		local x, z = findSpot(ctx, 6, 8)
+		if x then
+			ctx.Part({ Name = "SnowPatch" .. i, Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.3, ctx.Rng:NextNumber(6, 12), ctx.Rng:NextNumber(6, 12)), CFrame = CFrame.new(o + Vector3.new(x, 0.1, z)) * UP, Color = GLC.Snow, Material = Enum.Material.Snow, CanCollide = false })
+		end
+	end
+	auroras(ctx)
+	scatter(ctx, {
+		{ Fn = iceCrystal, Size = 5, Weight = 4 },
+		{ Fn = iceberg, Size = 10, Weight = 2, MinX = 20 },
+		{ Fn = frozenTree, Size = 6, Weight = 3 },
+		{ Fn = igloo, Size = 9, Weight = 1, MinX = 24 },
+		{ Fn = snowman, Size = 4, Weight = 2 },
+		{ Fn = snowPile, Size = 4, Weight = 3 },
+	}, ctx.World.Theme.PropCount)
+end
+
+function Glacier.DecorateNest(ctx)
+	local c = ctx.NestPosition
+	local rng = ctx.Rng
+	ctx.Nest.Color = GLC.Snow
+	ctx.Nest.Material = Enum.Material.Snow
+	-- Corona de cristales de hielo alrededor (detrás y a los lados, el frente queda libre)
+	for i = 1, 9 do
+		local a = math.rad(-10 + i * 22) -- de 12 a 188 grados: lado de atrás (+Z)
+		local h = rng:NextNumber(3, 6)
+		ctx.Part({
+			Name = "NestCrystal" .. i,
+			Size = Vector3.new(1.3, h, 1.3),
+			CFrame = CFrame.new(c.X + math.cos(a) * 8, h / 2, c.Z + math.sin(a) * 8) * CFrame.Angles(rng:NextNumber(-0.3, 0.3), a, rng:NextNumber(-0.3, 0.3)),
+			Color = if i % 3 == 0 then GLC.CrystalPink else GLC.Crystal,
+			Material = Enum.Material.Glass,
+			Transparency = 0.2,
+			CanCollide = false,
+		})
+	end
+	nestGlow(ctx, GLC.Crystal)
+end
+
+-- ===== Estilo Realm (Reino de las Pesadillas) =====
+
+local Realm = {}
+
+local RLM = {
+	Obsidian = Color3.fromRGB(25, 15, 30),
+	Rock = Color3.fromRGB(50, 35, 55),
+	Lava = Color3.fromRGB(255, 70, 30),
+	Crack = Color3.fromRGB(255, 40, 60),
+	Purple = Color3.fromRGB(170, 60, 255),
+	Eye = Color3.fromRGB(255, 30, 50),
+	Dead = Color3.fromRGB(35, 25, 30),
+	Chain = Color3.fromRGB(90, 85, 95),
+	Gold = Color3.fromRGB(255, 190, 60),
+}
+
+local function deadTree(ctx, base: Vector3)
+	local rng = ctx.Rng
+	local h = rng:NextNumber(8, 14)
+	local lean = CFrame.Angles(rng:NextNumber(-0.2, 0.2), rng:NextNumber(0, math.pi), rng:NextNumber(-0.2, 0.2))
+	local root = CFrame.new(base) * lean
+	ctx.Part({ Name = "DeadTrunk", Size = Vector3.new(1.4, h, 1.4), CFrame = root * CFrame.new(0, h / 2, 0), Color = RLM.Dead, Material = Enum.Material.Wood, CanCollide = true })
+	for i = 1, rng:NextInteger(3, 5) do
+		local len = rng:NextNumber(3, 6)
+		local branch = root * CFrame.new(0, h * rng:NextNumber(0.5, 0.95), 0) * CFrame.Angles(0, rng:NextNumber(0, math.pi * 2), math.rad(rng:NextNumber(30, 70)))
+		ctx.Part({ Name = "DeadBranch", Size = Vector3.new(0.5, len, 0.5), CFrame = branch * CFrame.new(0, len / 2, 0), Color = RLM.Dead, Material = Enum.Material.Wood, CanCollide = false })
+		if i % 2 == 0 then
+			ctx.Part({ Name = "Twig", Size = Vector3.new(0.25, len * 0.5, 0.25), CFrame = branch * CFrame.new(0, len, 0) * CFrame.Angles(0, 0, math.rad(40)) * CFrame.new(0, len * 0.25, 0), Color = RLM.Dead, CanCollide = false })
+		end
+	end
+end
+
+local function watchingEyes(ctx, center: Vector3)
+	local rng = ctx.Rng
+	for _ = 1, rng:NextInteger(2, 4) do
+		local p = center + Vector3.new(rng:NextNumber(-4, 4), rng:NextNumber(-2, 2), rng:NextNumber(-4, 4))
+		local look = CFrame.lookAt(p, Vector3.new(ctx.Origin.X, p.Y, p.Z))
+		for _, side in { -0.45, 0.45 } do
+			local eye = ctx.Part({ Name = "RedEye", Shape = Enum.PartType.Ball, Size = Vector3.one * 0.6, CFrame = look * CFrame.new(side, 0, 0), Color = RLM.Eye, Material = Enum.Material.Neon, CanCollide = false })
+			if rng:NextNumber() < 0.5 then
+				eye:AddTag("Flicker")
+			end
+		end
+	end
+end
+
+local function brokenPillar(ctx, center: Vector3)
+	local rng = ctx.Rng
+	local h = rng:NextNumber(4, 8)
+	local cf = CFrame.new(center) * CFrame.Angles(rng:NextNumber(-0.7, 0.7), rng:NextNumber(0, math.pi), rng:NextNumber(-0.7, 0.7))
+	ctx.Part({ Name = "Pillar", Shape = Enum.PartType.Cylinder, Size = Vector3.new(h, 2.4, 2.4), CFrame = cf * UP, Color = RLM.Rock, Material = Enum.Material.Basalt, CanCollide = false })
+	ctx.Part({ Name = "PillarCap", Size = Vector3.new(3.2, 0.8, 3.2), CFrame = cf * CFrame.new(0, h / 2, 0), Color = RLM.Rock, Material = Enum.Material.Basalt, CanCollide = false })
+	ctx.Part({ Name = "PillarRune", Size = Vector3.new(0.2, h * 0.6, 0.4), CFrame = cf * CFrame.new(0, 0, -1.22), Color = RLM.Purple, Material = Enum.Material.Neon, CanCollide = false })
+end
+
+local function shadowSpikes(ctx, base: Vector3)
+	local rng = ctx.Rng
+	for _ = 1, rng:NextInteger(3, 6) do
+		local h = rng:NextNumber(4, 10)
+		ctx.Part({
+			Name = "ShadowSpike",
+			Size = Vector3.new(0.9, h, 0.9),
+			CFrame = CFrame.new(base + Vector3.new(rng:NextNumber(-2, 2), h / 2 - 0.5, rng:NextNumber(-2, 2))) * CFrame.Angles(rng:NextNumber(-0.4, 0.4), rng:NextNumber(0, math.pi), rng:NextNumber(-0.4, 0.4)),
+			Color = RLM.Obsidian,
+			Material = Enum.Material.Glass,
+			Reflectance = 0.3,
+			CanCollide = true,
+		})
+	end
+end
+
+local function lavaPool(ctx, base: Vector3)
+	local d = ctx.Rng:NextNumber(5, 9)
+	local pool = cylinder(ctx, "LavaPool", 0.3, d, base + Vector3.new(0, 0.12, 0), RLM.Lava, { Material = Enum.Material.Neon, CanCollide = false })
+	cylinder(ctx, "LavaRim", 0.25, d + 1.2, base + Vector3.new(0, 0.06, 0), RLM.Rock, { Material = Enum.Material.Basalt, CanCollide = false })
+	pointLight(pool, RLM.Lava, 18, 1.6)
+end
+
+local function hangingChain(ctx, center: Vector3)
+	local rng = ctx.Rng
+	local links = rng:NextInteger(6, 10)
+	for i = 0, links - 1 do
+		ctx.Part({
+			Name = "ChainLink",
+			Shape = Enum.PartType.Cylinder,
+			Size = Vector3.new(0.25, 0.9, 0.9),
+			CFrame = CFrame.new(center - Vector3.new(0, i * 0.8, 0)) * CFrame.Angles(0, if i % 2 == 0 then 0 else math.rad(90), 0),
+			Color = RLM.Chain,
+			Material = Enum.Material.Metal,
+			CanCollide = false,
+		})
+	end
+end
+
+local function purpleFlame(ctx, base: Vector3)
+	cylinder(ctx, "Brazier", 2.4, 1.6, base + Vector3.new(0, 1.2, 0), RLM.Rock, { Material = Enum.Material.Basalt, CanCollide = true })
+	local flame = ball(ctx, "PurpleFlame", 1.6, base + Vector3.new(0, 3, 0), RLM.Purple, { Material = Enum.Material.Neon, CanCollide = false })
+	ball(ctx, "PurpleFlameTip", 0.9, base + Vector3.new(0, 4, 0), Color3.fromRGB(220, 150, 255), { Material = Enum.Material.Neon, CanCollide = false })
+	flame:AddTag("Flicker")
+	pointLight(flame, RLM.Purple, 14, 1.4)
+end
+
+function Realm.Decorate(ctx)
+	local o, rng = ctx.Origin, ctx.Rng
+	if ctx.Floor then
+		ctx.Floor.Color = RLM.Obsidian
+		ctx.Floor.Material = Enum.Material.Basalt
+	end
+	styleWalls(ctx, Color3.fromRGB(20, 10, 25), Enum.Material.Basalt, 0)
+	-- Grietas de lava en zigzag sobre el piso
+	for _ = 1, 16 do
+		local x, z = findSpot(ctx, 4, 2)
+		if x then
+			local p = o + Vector3.new(x, 0.06, z)
+			local a = rng:NextNumber(0, math.pi)
+			for k = 1, rng:NextInteger(3, 5) do
+				local len = rng:NextNumber(2, 4)
+				ctx.Part({ Name = "LavaCrack", Size = Vector3.new(0.35, 0.08, len), CFrame = CFrame.new(p) * CFrame.Angles(0, a, 0) * CFrame.new(0, 0, -len / 2), Color = RLM.Crack, Material = Enum.Material.Neon, CanCollide = false })
+				p = (CFrame.new(p) * CFrame.Angles(0, a, 0) * CFrame.new(0, 0, -len)).Position
+				a += rng:NextNumber(-0.9, 0.9) * (if k % 2 == 0 then 1 else -1)
+			end
+		end
+	end
+	scatter(ctx, {
+		{ Fn = deadTree, Size = 6, Weight = 4 },
+		{ Fn = shadowSpikes, Size = 5, Weight = 3 },
+		{ Fn = lavaPool, Size = 9, Weight = 2 },
+		{ Fn = purpleFlame, Size = 3, Weight = 3 },
+		{ Fn = brokenPillar, Size = 5, Weight = 3, Height = { 8, 20 } },
+		{ Fn = watchingEyes, Size = 8, Weight = 3, Height = { 4, 12 } },
+		{ Fn = hangingChain, Size = 2, Weight = 2, Height = { 14, 18 } },
+	}, ctx.World.Theme.PropCount)
+end
+
+function Realm.DecorateNest(ctx)
+	local c = ctx.NestPosition
+	ctx.Nest.Color = RLM.Rock
+	ctx.Nest.Material = Enum.Material.Basalt
+	-- Corona de picos negros con puntas de oro alrededor del nido (el frente queda abierto)
+	for i = 1, 9 do
+		local a = math.rad(-10 + i * 22)
+		local h = 4 + (i % 3) * 1.5
+		local pos = Vector3.new(c.X + math.cos(a) * 8.5, h / 2, c.Z + math.sin(a) * 8.5)
+		ctx.Part({ Name = "CrownSpike" .. i, Size = Vector3.new(1.2, h, 1.2), CFrame = CFrame.new(pos) * CFrame.Angles(0, a, math.rad(8)), Color = RLM.Obsidian, Material = Enum.Material.Glass, Reflectance = 0.3, CanCollide = false })
+		ball(ctx, "CrownTip" .. i, 0.8, pos + Vector3.new(0, h / 2 + 0.2, 0), RLM.Gold, { Material = Enum.Material.Neon, CanCollide = false })
+	end
+	local glow = ctx.Part({ Name = "RealmGlow", Size = Vector3.new(16, 0.1, 16), CFrame = CFrame.new(c.X, 0.07, c.Z), Color = RLM.Crack, Material = Enum.Material.Neon, Transparency = 0.7, CanCollide = false })
+	pointLight(glow, RLM.Crack, 20, 1.6)
+	nestGlow(ctx, RLM.Purple)
+end
+
 -- ===== Registro =====
 
 local STYLES = {
@@ -1483,6 +2090,10 @@ local STYLES = {
 	School = School,
 	Ocean = Ocean,
 	Attic = Attic,
+	Shroom = Shroom,
+	Desert = Desert,
+	Glacier = Glacier,
+	Realm = Realm,
 }
 
 function BiomeBuilder.build(ctx)

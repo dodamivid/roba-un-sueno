@@ -110,10 +110,10 @@ return {
 		Multiplier = 700,
 		Dreams = { "GlowSnail", "MushroomFairy", "MossFrog" },
 		Theme = {
-			Style = "Generic", -- bioma propio pendiente
+			Style = "Shroom",
 			Floor = Color3.fromRGB(40, 70, 50),
 			Props = { Color3.fromRGB(120, 255, 200), Color3.fromRGB(255, 120, 220), Color3.fromRGB(150, 120, 255) },
-			PropCount = 65,
+			PropCount = 80,
 		},
 	},
 	{
@@ -126,10 +126,10 @@ return {
 		Multiplier = 2000,
 		Dreams = { "HourglassCat", "CactusPillow", "DuneFox" },
 		Theme = {
-			Style = "Generic",
+			Style = "Desert",
 			Floor = Color3.fromRGB(230, 190, 120),
 			Props = { Color3.fromRGB(255, 160, 80), Color3.fromRGB(120, 200, 140), Color3.fromRGB(255, 230, 150) },
-			PropCount = 65,
+			PropCount = 75,
 		},
 	},
 	{
@@ -142,10 +142,10 @@ return {
 		Multiplier = 6000,
 		Dreams = { "SnowPenguin", "IceDrake", "AuroraFox" },
 		Theme = {
-			Style = "Generic",
+			Style = "Glacier",
 			Floor = Color3.fromRGB(200, 230, 255),
 			Props = { Color3.fromRGB(150, 220, 255), Color3.fromRGB(255, 255, 255), Color3.fromRGB(140, 255, 220) },
-			PropCount = 65,
+			PropCount = 80,
 		},
 	},
 	{
@@ -158,10 +158,10 @@ return {
 		Multiplier = 20000,
 		Dreams = { "StarCrown", "DreamPhoenix", "RainbowUnicorn" },
 		Theme = {
-			Style = "Generic",
+			Style = "Realm",
 			Floor = Color3.fromRGB(30, 15, 40),
 			Props = { Color3.fromRGB(255, 50, 90), Color3.fromRGB(150, 50, 255), Color3.fromRGB(255, 200, 60) },
-			PropCount = 70,
+			PropCount = 85,
 		},
 	},
 }
