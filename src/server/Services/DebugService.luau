@@ -70,6 +70,25 @@ function DebugService.rotateNightmare(player: Player, index: any)
 	return true
 end
 
+-- Fija un ángulo exacto (grados) a la pesadilla de una etapa: payload = { index = n, yaw = grados }
+function DebugService.setNightmareYaw(player: Player, payload: any)
+	if not DebugService.isDev(player) or type(payload) ~= "table" then
+		return false
+	end
+	local index, yaw = tonumber(payload.index), tonumber(payload.yaw)
+	local world = index and Worlds[index]
+	if not (world and yaw) or yaw ~= yaw then
+		return false
+	end
+	yaw = ((yaw + 180) % 360) - 180
+	local id = world.NightmareId
+	AssetFactory.YawOverrides[id] = yaw
+	workspace:SetAttribute("DevYaw_" .. id, yaw)
+	NestService.rebuildIdle(index)
+	notify(player, "notify.devYaw", { id = id, yaw = yaw })
+	return true
+end
+
 function DebugService.init(notifyFn)
 	notify = notifyFn or notify
 	DataService.Loaded:Connect(function(player)

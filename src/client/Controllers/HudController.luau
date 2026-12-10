@@ -312,6 +312,16 @@ end
 local function inventorySlot(parent: Instance, order: number, icon: string, productKey: string, color: Color3)
 	local slot = cartoonButton({ LayoutOrder = order, Size = UDim2.fromScale(0.45, 1), Parent = parent }, color)
 	aspect(1).Parent = slot
+	-- nombrecito debajo del ícono
+	scaleText({
+		AnchorPoint = Vector2.new(0.5, 0),
+		Position = UDim2.fromScale(0.5, 1.12),
+		Size = UDim2.fromScale(1.3, 0.32),
+		TextStrokeTransparency = 0.2,
+		Text = "",
+		Name = "Caption",
+		Parent = slot,
+	}):SetAttribute("CaptionKey", "product." .. productKey .. ".name")
 	-- Imagen del producto si existe (Products.luau → Image); si no, el emoji
 	local product = Products.DevProducts[productKey]
 	if product and product.Image and product.Image ~= 0 then
@@ -471,6 +481,8 @@ local function build()
 	})
 	refs.MilkCount = inventorySlot(inventory, 1, "🥛", "WarmMilk", Color3.fromRGB(120, 170, 255))
 	refs.CatcherCount = inventorySlot(inventory, 2, "🕸️", "DreamCatcher", Color3.fromRGB(190, 120, 255))
+	refs.Inventory = inventory
+	refs.InventoryAspect = inventory:FindFirstChildOfClass("UIAspectRatioConstraint")
 
 	-- Despertar (encima del inventario)
 	refs.WakeButton = cartoonButton({
@@ -497,6 +509,60 @@ local function build()
 	})
 end
 
+-- Slot extra en la barra de abajo (lo usa "Mis Sueños"); se muestra/oculta con setExtraSlotVisible
+function HudController.addExtraSlot(imageId: number, emoji: string, captionKey: string, color: Color3, onClick: () -> ())
+	local slot = cartoonButton({ LayoutOrder = 3, Size = UDim2.fromScale(0.3, 1), Visible = false, Parent = refs.Inventory }, color)
+	aspect(1).Parent = slot
+	if imageId and imageId ~= 0 then
+		UI.new("ImageLabel", { BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.45), Size = UDim2.fromScale(0.85, 0.85), Image = "rbxassetid://" .. imageId, ScaleType = Enum.ScaleType.Fit, Parent = slot })
+	else
+		scaleText({ Size = UDim2.fromScale(1, 0.8), Text = emoji, Parent = slot })
+	end
+	scaleText({ AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 1.12), Size = UDim2.fromScale(1.3, 0.32), TextStrokeTransparency = 0.2, Name = "Caption", Parent = slot }):SetAttribute("CaptionKey", captionKey)
+	slot.Activated:Connect(onClick)
+	refs.ExtraSlot = slot
+	HudController.refreshCaptions()
+	return slot
+end
+
+function HudController.setExtraSlotVisible(visible: boolean)
+	local slot = refs.ExtraSlot
+	if not slot or slot.Visible == visible then
+		return
+	end
+	slot.Visible = visible
+	-- con 3 íconos la barra se ensancha
+	local width = if visible then 0.3 else 0.45
+	for _, child in refs.Inventory:GetChildren() do
+		if child:IsA("GuiButton") then
+			child.Size = UDim2.fromScale(width, 1)
+		end
+	end
+	if refs.InventoryAspect then
+		refs.InventoryAspect.AspectRatio = if visible then 3.2 else 2.2
+	end
+	refs.Inventory.Size = UDim2.fromScale(if visible then 0.29 else 0.2, 0.11)
+	if visible then
+		local scale = slot:FindFirstChildOfClass("UIScale")
+		if scale then
+			scale.Scale = 0.6
+			TweenService:Create(scale, BOUNCE, { Scale = 1 }):Play()
+		end
+	end
+end
+
+-- Traduce los nombrecitos debajo de los íconos de la barra
+function HudController.refreshCaptions()
+	if not refs.Inventory then
+		return
+	end
+	for _, d in refs.Inventory:GetDescendants() do
+		if d:IsA("TextLabel") and d:GetAttribute("CaptionKey") then
+			d.Text = Loc.t(d:GetAttribute("CaptionKey"))
+		end
+	end
+end
+
 function HudController.init()
 	build()
 	refresh()
@@ -508,6 +574,8 @@ function HudController.init()
 		refresh()
 	end)
 	Loc.Changed:Connect(refresh)
+	Loc.Changed:Connect(HudController.refreshCaptions)
+	HudController.refreshCaptions()
 	task.spawn(function()
 		while true do
 			task.wait(0.5)

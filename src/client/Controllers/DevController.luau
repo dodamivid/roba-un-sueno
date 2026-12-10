@@ -36,7 +36,7 @@ local function build()
 	local panel = UI.new("Frame", {
 		AnchorPoint = Vector2.new(1, 1),
 		Position = UDim2.new(1, -12, 1, -64),
-		Size = UDim2.fromOffset(290, 150 + #Worlds * 32),
+		Size = UDim2.fromOffset(290, 190 + #Worlds * 32),
 		BackgroundColor3 = UI.Theme.Panel,
 		Visible = false,
 		Parent = gui,
@@ -114,6 +114,32 @@ local function build()
 			call("DebugRotateNightmare", i)
 		end)
 	end
+
+	-- Giro exacto: escribe etapa y ángulo
+	local yawRow = UI.new("Frame", { LayoutOrder = 40, Size = UDim2.new(1, 0, 0, 30), BackgroundTransparency = 1, Parent = panel })
+	local function box(x: number, w: number, placeholder: string)
+		return UI.new("TextBox", {
+			Position = UDim2.fromScale(x, 0),
+			Size = UDim2.new(w, -4, 1, 0),
+			BackgroundColor3 = UI.Theme.PanelLight,
+			TextColor3 = UI.Theme.Text,
+			PlaceholderText = placeholder,
+			Font = UI.Theme.Font,
+			TextScaled = true,
+			ClearTextOnFocus = false,
+			Text = "",
+			Parent = yawRow,
+		}, { UI.corner(8) })
+	end
+	local stageBox = box(0, 0.3, "Etapa")
+	local angleBox = box(0.3, 0.35, "Ángulo")
+	local apply = UI.button({ Position = UDim2.fromScale(0.65, 0), Size = UDim2.fromScale(0.35, 1), Text = "Aplicar", BackgroundColor3 = Color3.fromRGB(200, 120, 40), MaxTextSize = 16, Parent = yawRow })
+	apply.Activated:Connect(function()
+		local index, yaw = tonumber(stageBox.Text), tonumber(angleBox.Text)
+		if index and yaw then
+			call("DebugSetNightmareYaw", { index = index, yaw = yaw })
+		end
+	end)
 
 	local zzz = UI.button({ LayoutOrder = 50, Size = UDim2.new(1, 0, 0, 32), Text = "+Zzz", BackgroundColor3 = UI.Theme.Good, Parent = panel })
 	zzz.Activated:Connect(function()

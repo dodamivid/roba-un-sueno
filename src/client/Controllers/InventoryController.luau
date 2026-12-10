@@ -12,6 +12,7 @@ local Format = require(Shared.Format)
 local Formulas = require(Shared.Formulas)
 local Remotes = require(Shared.Remotes)
 local AssetFactory = require(Shared.AssetFactory)
+local Products = require(Shared.Config.Products)
 
 local UI = require(script.Parent.UI)
 local Loc = require(script.Parent.LocalizationController)
@@ -29,7 +30,7 @@ local QUICK = TweenInfo.new(0.12, Enum.EasingStyle.Quad, Enum.EasingDirection.Ou
 local BOUNCE = TweenInfo.new(0.3, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
 local HOME_EXTRA = 6 -- un poco más de margen que el radio de depósito para "estar en tu cuarto"
 
-local openButton: TextButton? = nil
+local openButton: GuiButton? = nil
 local frame: Frame? = nil
 local title: TextLabel? = nil
 local content: ScrollingFrame? = nil
@@ -233,29 +234,9 @@ end
 local function build()
 	local gui = HudController.Gui :: ScreenGui
 
-	-- Botón "Mis Sueños" (sólo aparece en tu cuarto)
-	openButton = UI.new("TextButton", {
-		AnchorPoint = Vector2.new(0, 0.5),
-		Position = UDim2.fromScale(0.012, 0.73),
-		Size = UDim2.fromScale(0.13, 0.08),
-		AutoButtonColor = false,
-		BackgroundColor3 = HEADER,
-		Font = FONT,
-		TextScaled = true,
-		TextColor3 = Color3.new(1, 1, 1),
-		TextStrokeTransparency = 0.3,
-		Visible = false,
-		Parent = gui,
-	}, {
-		UI.new("UIAspectRatioConstraint", { AspectRatio = 2.4 }),
-		UI.new("UICorner", { CornerRadius = UDim.new(0.3, 0) }),
-		UI.stroke(Color3.fromRGB(25, 15, 45), 3),
-		UI.new("UIGradient", { Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(190, 190, 190)), Rotation = 90 }),
-		UI.new("UIPadding", { PaddingLeft = UDim.new(0.08, 0), PaddingRight = UDim.new(0.08, 0), PaddingTop = UDim.new(0.14, 0), PaddingBottom = UDim.new(0.14, 0) }),
-	})
-	local opener = openButton :: TextButton
-	pressable(opener)
-	opener.Activated:Connect(function()
+	-- Ícono "Mis Sueños" en la barra de abajo (sólo aparece en tu cuarto)
+	local jarIcon = Products.UpgradeIcons.BuyJar
+	openButton = HudController.addExtraSlot(jarIcon and jarIcon.Image or 0, "🫙", "ui.myDreams", HEADER, function()
 		show(not (frame and frame.Visible))
 	end)
 
@@ -361,20 +342,10 @@ function InventoryController.init()
 			local nowHome = computeAtHome()
 			if nowHome ~= atHome then
 				atHome = nowHome
-				local button = openButton :: TextButton
-				button.Visible = atHome
-				if atHome then
-					local scale = button:FindFirstChildOfClass("UIScale")
-					if scale then
-						scale.Scale = 0.6
-						TweenService:Create(scale, BOUNCE, { Scale = 1 }):Play()
-					end
-				else
+				HudController.setExtraSlotVisible(atHome)
+				if not atHome then
 					show(false)
 				end
-			end
-			if openButton then
-				openButton.Text = "🫙 " .. Loc.t("ui.myDreams")
 			end
 			task.wait(0.3)
 		end

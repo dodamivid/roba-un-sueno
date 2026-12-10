@@ -52,6 +52,7 @@ local handlers = {
 	DebugSetSpeed = DebugService.setSpeed,
 	DebugAddZzz = DebugService.addZzz,
 	DebugRotateNightmare = DebugService.rotateNightmare,
+	DebugSetNightmareYaw = DebugService.setNightmareYaw,
 }
 
 local lastRequest: { [Player]: number } = {}
