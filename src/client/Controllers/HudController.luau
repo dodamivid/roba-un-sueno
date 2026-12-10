@@ -311,7 +311,21 @@ end
 local function inventorySlot(parent: Instance, order: number, icon: string, productKey: string, color: Color3)
 	local slot = cartoonButton({ LayoutOrder = order, Size = UDim2.fromScale(0.45, 1), Parent = parent }, color)
 	aspect(1).Parent = slot
-	scaleText({ Size = UDim2.fromScale(1, 0.62), Text = icon, Parent = slot })
+	-- Imagen del producto si existe (Products.luau → Image); si no, el emoji
+	local product = Products.DevProducts[productKey]
+	if product and product.Image and product.Image ~= 0 then
+		UI.new("ImageLabel", {
+			BackgroundTransparency = 1,
+			AnchorPoint = Vector2.new(0.5, 0),
+			Position = UDim2.fromScale(0.5, 0.02),
+			Size = UDim2.fromScale(0.8, 0.62),
+			Image = "rbxassetid://" .. product.Image,
+			ScaleType = Enum.ScaleType.Fit,
+			Parent = slot,
+		})
+	else
+		scaleText({ Size = UDim2.fromScale(1, 0.62), Text = icon, Parent = slot })
+	end
 	local count = scaleText({ Position = UDim2.fromScale(0, 0.6), Size = UDim2.fromScale(1, 0.4), Text = "+", TextColor3 = UI.Theme.Gold, TextStrokeTransparency = 0.2, Parent = slot })
 	-- Si no tienes, al tocarlo abre la compra
 	slot.Activated:Connect(function()
