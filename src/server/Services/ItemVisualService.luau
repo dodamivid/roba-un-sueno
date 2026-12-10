@@ -63,7 +63,12 @@ local function override(name: string, size: number, at: CFrame, anchor: string?)
 			d.CastShadow = false
 		end
 	end
-	ModelFit.fit(model, at, size, GameConfig.ItemFit[name], anchor)
+	local manual = ModelFit.manualFor(name)
+	if manual then
+		ModelFit.manual(model, at, manual, size, anchor)
+	else
+		ModelFit.fit(model, at, size, GameConfig.ItemFit[name], anchor)
+	end
 	return model
 end
 
@@ -277,6 +282,23 @@ function ItemVisualService.refresh(player: Player)
 		clearItem(plot.Model, "ItemWarmMilk")
 	end
 	setMask(player, player:GetAttribute("Sleeping") == true and DataService.hasPass(player, "SleepMask"))
+end
+
+-- Rehace todo (lo usa la herramienta 🧩 al cambiar un ajuste)
+function ItemVisualService.rebuild(player: Player)
+	local plot = PlotService.getPlot(player)
+	if plot then
+		for _, name in { "ItemKingBed", "ItemDreamCatcher", "ItemWarmMilk" } do
+			clearItem(plot.Model, name)
+		end
+		setNormalBedVisible(plot, true)
+	end
+	local mask = player.Character and player.Character:FindFirstChild("ItemSleepMask")
+	if mask then
+		mask:Destroy()
+	end
+	ItemVisualService.refresh(player)
+	CosmeticService.refreshPillow(player)
 end
 
 local function clearPlot(plotModel: Instance?)

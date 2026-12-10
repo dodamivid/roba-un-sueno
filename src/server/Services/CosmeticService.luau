@@ -26,6 +26,10 @@ function CosmeticService.owns(player: Player, kind: string, id: string): boolean
 	if not (item and data) then
 		return false
 	end
+	-- Modo prueba: tienes todo para calarlo
+	if player:GetAttribute("IsDev") == true then
+		return true
+	end
 	local price = item.Price
 	if price.Pass then
 		return DataService.hasPass(player, price.Pass)
@@ -74,7 +78,10 @@ local function buildPillow(id: string, at: CFrame): Model
 		local rule = table.clone(GameConfig.ItemFit.Pillow)
 		rule.Yaw = GameConfig.ItemFit.PillowYaw[id] or 0
 		local target = at - Vector3.new(0, 0.4, 0)
-		if GameConfig.ItemFit.PillowLayFlat[id] then
+		local manual = ModelFit.manualFor(id)
+		if manual then
+			ModelFit.manual(model, target, manual, 5.5, "bottom")
+		elseif GameConfig.ItemFit.PillowLayFlat[id] then
 			-- acostarla midiendo sus piezas reales (como quedó bien la Estrella)
 			ModelFit.scaleLongest(model, 5.5)
 			model:PivotTo(CFrame.new(target.Position) * (model:GetPivot() - model:GetPivot().Position))

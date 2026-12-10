@@ -113,6 +113,34 @@ function ModelFit.layFlat(model: Model)
 	end
 end
 
+-- ===== Ajuste manual (herramienta 🧩 del modo prueba) =====
+-- cfg = { Rot = {x, y, z} grados, Up = studs extra hacia arriba, Size = lado más largo }
+-- Viene de workspace Attribute "DevFit_<nombre>" (en vivo) o de GameConfig.ItemFit.Manual[nombre].
+local HttpService = game:GetService("HttpService")
+
+function ModelFit.manualFor(name: string)
+	local raw = workspace:GetAttribute("DevFit_" .. name)
+	if type(raw) == "string" and raw ~= "" then
+		local ok, value = pcall(HttpService.JSONDecode, HttpService, raw)
+		if ok and type(value) == "table" then
+			return value
+		end
+	end
+	local GameConfig = require(game:GetService("ReplicatedStorage").Shared.Config.GameConfig)
+	local manual = GameConfig.ItemFit.Manual
+	return manual and manual[name] or nil
+end
+
+function ModelFit.manual(model: Model, at: CFrame, cfg, defaultSize: number, anchor: string?)
+	local frame = at - at.Position
+	model:PivotTo(CFrame.new(at.Position) * frame)
+	local rot = cfg.Rot or { 0, 0, 0 }
+	local turn = frame * CFrame.Angles(math.rad(rot[1] or 0), math.rad(rot[2] or 0), math.rad(rot[3] or 0)) * frame:Inverse()
+	rotateAboutCenter(model, turn)
+	ModelFit.scaleLongest(model, cfg.Size or defaultSize)
+	ModelFit.place(model, at + Vector3.new(0, cfg.Up or 0, 0), anchor)
+end
+
 -- Todo junto
 function ModelFit.fit(model: Model, at: CFrame, length: number, rule, anchor: string?)
 	ModelFit.scaleLongest(model, length)

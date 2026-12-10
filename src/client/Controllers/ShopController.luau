@@ -362,6 +362,9 @@ local function renderCosmetics(kind: string)
 		else
 			has = owned[kind] ~= nil and owned[kind][id] == true
 		end
+		if player:GetAttribute("IsDev") == true then
+			has = true -- modo prueba: todo disponible para equipar
+		end
 		local button
 		if has then
 			local isOn = equipped[kind] == id

@@ -175,6 +175,9 @@ return {
 		PillowYaw = { Feather = 0, Cloud = 0, Star = 0 },
 		-- true = se acuesta sola probando giros hasta quedar lo más bajita posible
 		PillowLayFlat = { Feather = true, Cloud = true, Star = false },
+		-- Ajuste manual (gana sobre lo automático). Sácalo con la herramienta 🧩 del juego y pégalo aquí:
+		-- Feather = { Rot = { 90, 0, 0 }, Up = 0, Size = 5.5 },
+		Manual = {},
 	},
 
 	-- Sueño profundo: entre más tiempo duermes sin levantarte, más ganas

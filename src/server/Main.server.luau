@@ -19,6 +19,7 @@ local RebirthService = require(Services.RebirthService)
 local BonusService = require(Services.BonusService)
 local CosmeticService = require(Services.CosmeticService)
 local ItemVisualService = require(Services.ItemVisualService)
+local DevFitService = require(Services.DevFitService)
 
 local requestRemote = Remotes.get("Request") :: RemoteFunction
 local notifyRemote = Remotes.get("Notify") :: RemoteEvent
@@ -48,6 +49,7 @@ RebirthService.init(map, notify)
 BonusService.init(notify)
 CosmeticService.init(notify)
 ItemVisualService.init()
+DevFitService.init(notify)
 DataService.init() -- al final, para que los demás ya escuchen DataService.Loaded
 
 -- Acciones que el cliente puede pedir
@@ -66,6 +68,8 @@ local handlers = {
 	DebugAddZzz = DebugService.addZzz,
 	DebugRotateNightmare = DebugService.rotateNightmare,
 	DebugSetNightmareYaw = DebugService.setNightmareYaw,
+	DebugSetFit = DevFitService.setFit,
+	DebugGrantAll = DevFitService.grantAll,
 }
 
 local lastRequest: { [Player]: number } = {}
