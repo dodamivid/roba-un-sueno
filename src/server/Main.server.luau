@@ -47,6 +47,8 @@ local handlers = {
 	UnlockWorld = EconomyService.unlockWorld,
 	Purchase = MonetizationService.prompt,
 	Wake = BedService.wake,
+	SellDream = EconomyService.sellFromInventory,
+	SellAll = EconomyService.sellAll,
 	DebugSetSpeed = DebugService.setSpeed,
 	DebugAddZzz = DebugService.addZzz,
 }

@@ -34,5 +34,21 @@ return {
 		SleepyClock = { BaseZps = 1, Color = Color3.fromRGB(200, 160, 90), Size = 2.8 },
 		CuteGhost = { BaseZps = 1.5, Color = Color3.fromRGB(240, 240, 255), Size = 3 },
 		MagicLantern = { BaseZps = 2, Color = Color3.fromRGB(255, 180, 70), Size = 2.8 },
+
+		GlowSnail = { BaseZps = 1, Color = Color3.fromRGB(120, 255, 200), Size = 2.8 },
+		MushroomFairy = { BaseZps = 1.5, Color = Color3.fromRGB(255, 120, 200), Size = 2.8 },
+		MossFrog = { BaseZps = 2, Color = Color3.fromRGB(110, 200, 110), Size = 3 },
+
+		HourglassCat = { BaseZps = 1, Color = Color3.fromRGB(240, 200, 120), Size = 3 },
+		CactusPillow = { BaseZps = 1.5, Color = Color3.fromRGB(120, 200, 130), Size = 3 },
+		DuneFox = { BaseZps = 2, Color = Color3.fromRGB(255, 160, 80), Size = 3 },
+
+		SnowPenguin = { BaseZps = 1, Color = Color3.fromRGB(240, 245, 255), Size = 2.8 },
+		IceDrake = { BaseZps = 1.5, Color = Color3.fromRGB(150, 220, 255), Size = 3.2 },
+		AuroraFox = { BaseZps = 2, Color = Color3.fromRGB(140, 255, 220), Size = 3 },
+
+		StarCrown = { BaseZps = 1, Color = Color3.fromRGB(255, 220, 80), Size = 2.8 },
+		DreamPhoenix = { BaseZps = 1.5, Color = Color3.fromRGB(255, 120, 60), Size = 3.4 },
+		RainbowUnicorn = { BaseZps = 2, Color = Color3.fromRGB(255, 200, 240), Size = 3.4 },
 	},
 }

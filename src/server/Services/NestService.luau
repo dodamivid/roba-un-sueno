@@ -8,7 +8,7 @@ local GameConfig = require(Shared.Config.GameConfig)
 local Formulas = require(Shared.Formulas)
 local Format = require(Shared.Format)
 
-local AssetFactory = require(script.Parent.AssetFactory)
+local AssetFactory = require(Shared.AssetFactory)
 
 local NestService = {}
 

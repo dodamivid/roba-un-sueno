@@ -10,7 +10,7 @@ local GameConfig = require(Shared.Config.GameConfig)
 local DataService = require(script.Parent.DataService)
 local PlotService = require(script.Parent.PlotService)
 local BedService = require(script.Parent.BedService)
-local AssetFactory = require(script.Parent.AssetFactory)
+local AssetFactory = require(Shared.AssetFactory)
 
 local StealService = {}
 

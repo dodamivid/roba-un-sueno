@@ -34,7 +34,7 @@ local function build()
 	local panel = UI.new("Frame", {
 		AnchorPoint = Vector2.new(1, 1),
 		Position = UDim2.new(1, -12, 1, -64),
-		Size = UDim2.fromOffset(260, 330),
+		Size = UDim2.fromOffset(260, 150 + #Worlds * 32),
 		BackgroundColor3 = UI.Theme.Panel,
 		Visible = false,
 		Parent = gui,
@@ -80,7 +80,7 @@ local function build()
 		local rec = Formulas.recommendedSpeed(i)
 		local b = UI.button({
 			LayoutOrder = 2 + i,
-			Size = UDim2.new(1, 0, 0, 30),
+			Size = UDim2.new(1, 0, 0, 26),
 			Text = string.format("Etapa %d (%s) → %d", i, world.Id, rec),
 			BackgroundColor3 = UI.Theme.PanelLight,
 			MaxTextSize = 16,

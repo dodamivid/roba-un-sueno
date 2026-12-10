@@ -9,7 +9,7 @@ local Formulas = require(Shared.Formulas)
 local Format = require(Shared.Format)
 
 local DataService = require(script.Parent.DataService)
-local AssetFactory = require(script.Parent.AssetFactory)
+local AssetFactory = require(Shared.AssetFactory)
 
 local PlotService = {}
 

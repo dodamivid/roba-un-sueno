@@ -103,6 +103,43 @@ function EconomyService.sell(player: Player, jarIndex: number)
 	return true
 end
 
+-- Vender desde el inventario: sólo si estás dentro de tu cuarto
+local function atHome(player: Player): boolean
+	local character = player.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
+	return root ~= nil and PlotService.isAtHome(player, root.Position)
+end
+
+function EconomyService.sellFromInventory(player: Player, jarIndex: any)
+	if type(jarIndex) ~= "number" or not atHome(player) then
+		notify(player, "notify.notHome")
+		return false
+	end
+	return EconomyService.sell(player, math.floor(jarIndex))
+end
+
+function EconomyService.sellAll(player: Player)
+	local data = DataService.get(player)
+	if not data or #data.Jars == 0 then
+		return false
+	end
+	if not atHome(player) then
+		notify(player, "notify.notHome")
+		return false
+	end
+	local total = 0
+	for _, jar in data.Jars do
+		total += Formulas.dreamZps(jar.Dream, jar.Rarity, jar.World) * GameConfig.Jars.SellSeconds
+	end
+	DataService.update(player, function(d)
+		d.Jars = {}
+		d.Zzz += total
+	end)
+	PlotService.refresh(player)
+	notify(player, "notify.sold", { value = Format.number(total) })
+	return true
+end
+
 function EconomyService.init(notifyFn)
 	notify = notifyFn
 	PlotService.onSell(EconomyService.sell)
