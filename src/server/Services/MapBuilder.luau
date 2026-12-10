@@ -247,6 +247,183 @@ local function buildPlot(parent: Instance, index: number, center: Vector3)
 	}
 end
 
+-- Obstáculos del carril central: charcos (frenan), vallas (saltar) y barredoras (te avientan).
+-- Los colores salen del tema de la etapa. Las barredoras las mueve el cliente (ObstacleController).
+local function buildObstacles(folder: Instance, index: number, world, origin: Vector3, zStart: number, nestZ: number, zones)
+	local cfg = GameConfig.Obstacles
+	if not (cfg and cfg.Enabled) then
+		return
+	end
+	local count = cfg.PerStage[index] or cfg.PerStage[#cfg.PerStage] or 0
+	if count <= 0 then
+		return
+	end
+	local rng = Random.new(index * 7919 + 3)
+	local lane = cfg.LaneHalfWidth
+	local props = world.Theme.Props
+	local accent = props[1] or Color3.new(1, 1, 1)
+	local second = props[2] or accent
+	local third = props[3] or second
+
+	local group = Instance.new("Folder")
+	group.Name = "Obstacles"
+	group.Parent = folder
+
+	local available = {}
+	local total = 0
+	for name, t in cfg.Types do
+		if index >= (t.MinStage or 1) then
+			table.insert(available, { Name = name, Weight = t.Weight })
+			total += t.Weight
+		end
+	end
+	table.sort(available, function(a, b)
+		return a.Name < b.Name
+	end)
+
+	local function rollType(previous: string?): string
+		for _ = 1, 4 do
+			local roll = rng:NextNumber() * total
+			for _, t in available do
+				roll -= t.Weight
+				if roll <= 0 then
+					if t.Name ~= previous then
+						return t.Name
+					end
+					break
+				end
+			end
+		end
+		return available[1].Name
+	end
+
+	local function addZone(cx: number, cz: number, hx: number, hz: number)
+		table.insert(zones, { MinX = cx - hx, MaxX = cx + hx, MinZ = cz - hz, MaxZ = cz + hz })
+	end
+
+	local first = zStart + cfg.StartPadding
+	local last = nestZ - GameConfig.Nest.NestClearRadius - cfg.EndPadding
+	local step = (last - first) / count
+	local previous = nil
+	local progress = (index - 1) / math.max(#Worlds - 1, 1)
+
+	for i = 1, count do
+		local z = first + step * (i - 0.5) + rng:NextNumber(-step * 0.2, step * 0.2)
+		local kind = rollType(previous)
+		previous = kind
+		if kind == "Puddle" then
+			local d = cfg.Puddle.Diameter
+			local x = rng:NextNumber(-lane + d / 2, lane - d / 2)
+			local puddle = part(group, {
+				Name = "Puddle",
+				Shape = Enum.PartType.Cylinder,
+				Size = Vector3.new(0.2, d, d),
+				CFrame = CFrame.new(origin + Vector3.new(x, 0.12, z)) * CFrame.Angles(0, 0, math.rad(90)),
+				Color = third:Lerp(Color3.new(0, 0, 0), 0.25),
+				Material = Enum.Material.Glass,
+				Transparency = 0.15,
+				Reflectance = 0.2,
+				CanCollide = false,
+			})
+			part(group, {
+				Name = "PuddleRim",
+				Shape = Enum.PartType.Cylinder,
+				Size = Vector3.new(0.1, d + 1.2, d + 1.2),
+				CFrame = CFrame.new(origin + Vector3.new(x, 0.05, z)) * CFrame.Angles(0, 0, math.rad(90)),
+				Color = third,
+				Material = Enum.Material.Neon,
+				Transparency = 0.4,
+				CanCollide = false,
+			})
+			puddle:SetAttribute("SlowMult", cfg.Puddle.SlowMult)
+			puddle:SetAttribute("Radius", d / 2)
+			puddle:AddTag("Puddle")
+			addZone(x, z, d / 2 + 1, d / 2 + 1)
+		elseif kind == "Hurdle" then
+			local h = cfg.Hurdle
+			local x = rng:NextNumber(-lane + h.Length / 2 - 4, lane - h.Length / 2 + 4)
+			part(group, {
+				Name = "Hurdle",
+				Size = Vector3.new(h.Length, h.Height, h.Thickness),
+				CFrame = CFrame.new(origin + Vector3.new(x, h.Height / 2, z)),
+				Color = accent,
+				Material = Enum.Material.SmoothPlastic,
+			})
+			-- franja brillante arriba para que se lea desde lejos
+			part(group, {
+				Name = "HurdleStripe",
+				Size = Vector3.new(h.Length + 0.1, 0.35, h.Thickness + 0.1),
+				CFrame = CFrame.new(origin + Vector3.new(x, h.Height - 0.2, z)),
+				Color = Color3.new(1, 1, 1):Lerp(accent, 0.3),
+				Material = Enum.Material.Neon,
+				CanCollide = false,
+			})
+			addZone(x, z, h.Length / 2 + 1, h.Thickness / 2 + 2)
+		else
+			local sw = cfg.Sweeper
+			local amp = lane - sw.Length / 2
+			local period = sw.PeriodFirst + (sw.PeriodLast - sw.PeriodFirst) * progress
+			local phase = rng:NextNumber(0, math.pi * 2)
+			local function moving(p: BasePart, offsetX: number, hits: boolean)
+				p:SetAttribute("BaseX", origin.X)
+				p:SetAttribute("OffsetX", offsetX)
+				p:SetAttribute("Amp", amp)
+				p:SetAttribute("Period", period)
+				p:SetAttribute("Phase", phase)
+				p:SetAttribute("Hits", hits)
+				p:AddTag("Sweeper")
+			end
+			local bar = part(group, {
+				Name = "SweeperBar",
+				Shape = Enum.PartType.Cylinder,
+				Size = Vector3.new(sw.Length, sw.Thickness, sw.Thickness),
+				CFrame = CFrame.new(origin + Vector3.new(0, sw.Y, z)),
+				Color = second,
+				Material = Enum.Material.SmoothPlastic,
+				CanCollide = false,
+			})
+			moving(bar, 0, true)
+			for _, side in { -1, 1 } do
+				local cap = part(group, {
+					Name = "SweeperCap",
+					Shape = Enum.PartType.Ball,
+					Size = Vector3.one * (sw.Thickness + 0.8),
+					CFrame = CFrame.new(origin + Vector3.new(side * sw.Length / 2, sw.Y, z)),
+					Color = accent,
+					Material = Enum.Material.Neon,
+					CanCollide = false,
+				})
+				moving(cap, side * sw.Length / 2, false)
+				-- postes fijos a los lados del recorrido
+				part(group, {
+					Name = "SweeperPost",
+					Size = Vector3.new(1.2, 5, 1.2),
+					CFrame = CFrame.new(origin + Vector3.new(side * (lane + 1.5), 2.5, z)),
+					Color = second:Lerp(Color3.new(0, 0, 0), 0.3),
+					Material = Enum.Material.Metal,
+				})
+				part(group, {
+					Name = "SweeperLamp",
+					Shape = Enum.PartType.Ball,
+					Size = Vector3.one * 1.4,
+					CFrame = CFrame.new(origin + Vector3.new(side * (lane + 1.5), 5.4, z)),
+					Color = accent,
+					Material = Enum.Material.Neon,
+					CanCollide = false,
+				}):AddTag("Flicker")
+			end
+			addZone(0, z, lane + 3, sw.Thickness / 2 + 2)
+		end
+	end
+	for _, p in group:GetDescendants() do
+		if p:IsA("BasePart") then
+			p.CastShadow = false
+			p.CanTouch = false
+			p.CanQuery = p.CanCollide
+		end
+	end
+end
+
 local function buildWorld(parent: Instance, index: number, world, zStart: number)
 	local origin = Layout.Origin
 	local width = Layout.PathWidth
@@ -315,8 +492,14 @@ local function buildWorld(parent: Instance, index: number, world, zStart: number
 	local nestZ = Formulas.stageLayout().Stages[index].NestZ
 	local panelX = NestCfg.PanelOffset.X
 	local panelZ = nestZ + NestCfg.PanelOffset.Z
+	local obstacleZones = {}
 	local function blocked(x: number, z: number, s: number): boolean
 		local pad = s / 2
+		for _, r in obstacleZones do
+			if x + pad > r.MinX and x - pad < r.MaxX and z + pad > r.MinZ and z - pad < r.MaxZ then
+				return true
+			end
+		end
 		if Vector2.new(x, z - nestZ).Magnitude < NestCfg.NestClearRadius + pad then
 			return true
 		end
@@ -325,6 +508,8 @@ local function buildWorld(parent: Instance, index: number, world, zStart: number
 		end
 		return false
 	end
+
+	buildObstacles(folder, index, world, origin, zStart, nestZ, obstacleZones)
 
 	-- Nido de sueños (la base lleva el prompt de robar; el bioma lo decora)
 	local nestPos = origin + Vector3.new(0, Layout.NestSize.Y / 2, nestZ)

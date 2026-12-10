@@ -14,8 +14,9 @@ local EffectsController = {}
 
 local knockedUntil = 0
 
--- La pesadilla te avienta: sales volando y quedas tirado un momento
-local function knockback(direction: Vector3)
+-- La pesadilla (o un obstáculo) te avienta: sales volando y quedas tirado un momento.
+-- force/up/seconds opcionales; por defecto usa los de GameConfig.Chase.
+local function knockback(direction: Vector3, force: number?, up: number?, seconds: number?)
 	local character = player.Character
 	local root = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
 	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
@@ -26,12 +27,12 @@ local function knockback(direction: Vector3)
 	Music.playSfx("Hit")
 
 	humanoid.PlatformStand = true
-	root.AssemblyLinearVelocity = direction * chase.KnockbackForce + Vector3.new(0, chase.KnockbackUp, 0)
+	root.AssemblyLinearVelocity = direction * (force or chase.KnockbackForce) + Vector3.new(0, up or chase.KnockbackUp, 0)
 	root.AssemblyAngularVelocity = Vector3.new(direction.Z, 0, -direction.X) * 8 -- giro de "volteado"
 
 	local token = os.clock()
 	knockedUntil = token
-	task.delay(chase.KnockbackSeconds, function()
+	task.delay(seconds or chase.KnockbackSeconds, function()
 		if knockedUntil ~= token or not humanoid.Parent then
 			return
 		end
@@ -61,6 +62,8 @@ local function cameraShake(seconds: number, strength: number)
 		) + Vector3.new((math.random() - 0.5) * s, (math.random() - 0.5) * s, 0)
 	end)
 end
+
+EffectsController.knockback = knockback
 
 function EffectsController.init()
 	local notifyRemote = Remotes.get("Notify") :: RemoteEvent

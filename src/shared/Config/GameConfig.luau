@@ -42,7 +42,7 @@ return {
 
 	-- Nido de cada etapa: pesadilla dormida, sueño en exhibición y panel informativo
 	Nest = {
-		RecommendedMargin = 1.08, -- +8% de colchón sobre la velocidad mínima teórica
+		RecommendedMargin = 1.15, -- +15% de colchón (los obstáculos te quitan algo de tiempo)
 		ShowcaseSeconds = 3, -- cada cuánto cambia el sueño en exhibición
 		ShowcaseHeight = 6, -- altura del sueño sobre el nido
 		IdleGap = 3, -- separación entre el nido y la pesadilla dormida (detrás)
@@ -120,6 +120,35 @@ return {
 			RoarSeconds = 0.45,
 			ShakeSeconds = 0.5, -- temblor de cámara al despertar (cliente)
 			ShakeStrength = 0.6,
+		},
+	},
+
+	-- Obstáculos en el carril central de cada etapa (la decoración vive en |x| >= 14).
+	-- La pesadilla los atraviesa; tú tienes que esquivarlos o saltarlos.
+	Obstacles = {
+		Enabled = true,
+		PerStage = { 3, 4, 4, 5, 5, 6, 6, 7, 7, 8 }, -- cuántos por etapa
+		StartPadding = 22, -- espacio libre al entrar a la etapa
+		EndPadding = 16, -- espacio libre antes del nido (además de NestClearRadius)
+		LaneHalfWidth = 14, -- mitad del carril central
+		-- Peso de cada tipo; MinStage = desde qué etapa aparece
+		Types = {
+			Puddle = { Weight = 3, MinStage = 1 },
+			Hurdle = { Weight = 3, MinStage = 1 },
+			Sweeper = { Weight = 3, MinStage = 2 },
+		},
+		Puddle = { Diameter = 13, SlowMult = 0.55 }, -- charco pegajoso: te frena mientras lo pisas
+		Hurdle = { Length = 18, Height = 2.6, Thickness = 1.6 }, -- valla: sáltala o rodéala
+		Sweeper = {
+			Length = 14, -- barra que barre el carril de lado a lado
+			Thickness = 2.2,
+			Y = 1.6,
+			PeriodFirst = 4.2, -- segundos por ida y vuelta en la etapa 2
+			PeriodLast = 2.2, -- ... y en la etapa 10
+			Knockback = 55,
+			KnockUp = 30,
+			StunSeconds = 0.6,
+			Cooldown = 1.2,
 		},
 	},
 

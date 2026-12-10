@@ -14,6 +14,7 @@ local StealService = require(Services.StealService)
 local EconomyService = require(Services.EconomyService)
 local MonetizationService = require(Services.MonetizationService)
 local DebugService = require(Services.DebugService)
+local ObstacleService = require(Services.ObstacleService)
 
 local requestRemote = Remotes.get("Request") :: RemoteFunction
 local notifyRemote = Remotes.get("Notify") :: RemoteEvent
@@ -38,6 +39,7 @@ StealService.init(map, notify, effect)
 EconomyService.init(notify)
 MonetizationService.init(notify)
 DebugService.init(notify)
+ObstacleService.init()
 DataService.init() -- al final, para que los demás ya escuchen DataService.Loaded
 
 -- Acciones que el cliente puede pedir

@@ -160,7 +160,24 @@ function DataService.sync(player: Player)
 	local character = player.Character
 	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
 	if humanoid then
-		humanoid.WalkSpeed = Formulas.walkSpeed(data.Speed, DataService.speedBonus(player))
+		humanoid.WalkSpeed = DataService.walkSpeedFor(player, data)
+	end
+end
+
+-- WalkSpeed final: stat + bonos, por el multiplicador de obstáculos (charcos)
+function DataService.walkSpeedFor(player: Player, data): number
+	local slow = player:GetAttribute("SlowMult")
+	local mult = if type(slow) == "number" then slow else 1
+	return Formulas.walkSpeed(data.Speed, DataService.speedBonus(player)) * mult
+end
+
+-- Vuelve a aplicar la velocidad al personaje (p. ej. al entrar o salir de un charco)
+function DataService.refreshWalkSpeed(player: Player)
+	local session = sessions[player]
+	local character = player.Character
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	if session and humanoid then
+		humanoid.WalkSpeed = DataService.walkSpeedFor(player, session.Data)
 	end
 end
 
@@ -183,7 +200,7 @@ function DataService.updateLight(player: Player, fn: (any) -> ())
 	local character = player.Character
 	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
 	if humanoid then
-		humanoid.WalkSpeed = Formulas.walkSpeed(data.Speed, DataService.speedBonus(player))
+		humanoid.WalkSpeed = DataService.walkSpeedFor(player, data)
 	end
 end
 
