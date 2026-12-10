@@ -825,6 +825,17 @@ end
 function MapBuilder.build()
 	applyLighting()
 
+	-- La plantilla de Studio trae una Baseplate (piso gris de cuadros, 2048x2048) cuya cara de arriba
+	-- queda justo a la altura de nuestro piso: se "pelean" y parpadea al mover la cámara
+	-- (lobby y etapas 1-4, que es lo que alcanza a cubrir). El mapa ya trae su propio piso.
+	-- También quitamos el SpawnLocation de la plantilla: usamos el nuestro.
+	for _, name in { "Baseplate", "SpawnLocation" } do
+		local leftover = workspace:FindFirstChild(name)
+		if leftover and leftover:IsA("BasePart") then
+			leftover:Destroy()
+		end
+	end
+
 	local old = workspace:FindFirstChild("Map")
 	if old then
 		old:Destroy()
