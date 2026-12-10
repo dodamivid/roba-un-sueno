@@ -399,11 +399,132 @@ local function miniIsland(ctx, center: Vector3)
 	end
 end
 
+-- Arcoíris: arco de bandas de colores hecho con bloques
+local RAINBOW = {
+	Color3.fromRGB(255, 80, 80), Color3.fromRGB(255, 160, 60), Color3.fromRGB(255, 230, 80),
+	Color3.fromRGB(110, 220, 110), Color3.fromRGB(90, 160, 255), Color3.fromRGB(170, 110, 255),
+}
+local function skyRainbow(ctx, base: Vector3)
+	local radius = ctx.Rng:NextNumber(10, 14)
+	local segments = 14
+	for band, color in RAINBOW do
+		local r = radius - (band - 1) * 0.9
+		for i = 0, segments - 1 do
+			local a0 = (i / segments) * math.pi
+			local a1 = ((i + 1) / segments) * math.pi
+			local p0 = Vector3.new(0, math.sin(a0) * r, math.cos(a0) * r)
+			local p1 = Vector3.new(0, math.sin(a1) * r, math.cos(a1) * r)
+			local mid = (p0 + p1) / 2
+			ctx.Part({
+				Name = "Rainbow",
+				Size = Vector3.new(0.6, 0.9, (p1 - p0).Magnitude + 0.15),
+				CFrame = CFrame.lookAt(base + mid, base + p1),
+				Color = color,
+				Material = Enum.Material.Neon,
+				Transparency = 0.15,
+				CanCollide = false,
+			})
+		end
+	end
+	cloudPuff(ctx, base + Vector3.new(0, 0.5, radius - 2.5), 0.6, 3)
+	cloudPuff(ctx, base + Vector3.new(0, 0.5, -radius + 2.5), 0.6, 3)
+end
+
+local function hotAirBalloon(ctx, center: Vector3)
+	local rng = ctx.Rng
+	local c1, c2 = pick(rng, RAINBOW), pick(rng, RAINBOW)
+	ball(ctx, "BalloonEnvelope", 7, center, c1, { CanCollide = false })
+	for i = 0, 3 do
+		local a = i * math.pi / 2
+		ctx.Part({ Name = "BalloonStripe", Size = Vector3.new(0.3, 6.6, 1.2), CFrame = CFrame.new(center) * CFrame.Angles(0, a, 0) * CFrame.new(0, 0, -3.25), Color = c2, CanCollide = false })
+	end
+	ctx.Part({ Name = "BalloonBasket", Size = Vector3.new(2.4, 1.8, 2.4), CFrame = CFrame.new(center - Vector3.new(0, 6, 0)), Color = SKY.Trunk, Material = Enum.Material.WoodPlanks, CanCollide = false })
+	for _, dx in { -1, 1 } do
+		for _, dz in { -1, 1 } do
+			ctx.Part({ Name = "BalloonRope", Size = Vector3.new(0.1, 3.4, 0.1), CFrame = CFrame.new(center + Vector3.new(dx * 1.1, -4, dz * 1.1)), Color = SKY.Trunk, CanCollide = false })
+		end
+	end
+end
+
+local function floatingCrystal(ctx, center: Vector3)
+	local rng = ctx.Rng
+	local color = pick(rng, { Color3.fromRGB(120, 220, 255), Color3.fromRGB(200, 140, 255), Color3.fromRGB(140, 255, 210) })
+	ctx.Part({ Name = "CrystalRock", Shape = Enum.PartType.Ball, Size = Vector3.one * 3, CFrame = CFrame.new(center - Vector3.new(0, 1.2, 0)), Color = SKY.Rock, Material = Enum.Material.Slate, CanCollide = false })
+	for i = 1, rng:NextInteger(3, 5) do
+		local h = rng:NextNumber(2, 4.5)
+		ctx.Part({
+			Name = "Crystal",
+			Size = Vector3.new(0.9, h, 0.9),
+			CFrame = CFrame.new(center + Vector3.new(rng:NextNumber(-0.8, 0.8), h / 2 - 0.4, rng:NextNumber(-0.8, 0.8)))
+				* CFrame.Angles(rng:NextNumber(-0.4, 0.4), rng:NextNumber(0, math.pi), rng:NextNumber(-0.4, 0.4)),
+			Color = color,
+			Material = Enum.Material.Neon,
+			Transparency = 0.1,
+			CanCollide = false,
+		})
+	end
+end
+
+local function flowerPatch(ctx, base: Vector3)
+	local rng = ctx.Rng
+	for _ = 1, rng:NextInteger(5, 9) do
+		local p = base + Vector3.new(rng:NextNumber(-2.5, 2.5), 0, rng:NextNumber(-2.5, 2.5))
+		cylinder(ctx, "Stem", 1, 0.15, p + Vector3.new(0, 0.5, 0), SKY.Leaf, { CanCollide = false })
+		ball(ctx, "Flower", rng:NextNumber(0.5, 0.8), p + Vector3.new(0, 1.1, 0), pick(rng, RAINBOW), { CanCollide = false })
+	end
+end
+
+local function bush(ctx, base: Vector3)
+	local rng = ctx.Rng
+	for _ = 1, 3 do
+		ball(ctx, "Bush", rng:NextNumber(2, 3), base + Vector3.new(rng:NextNumber(-1, 1), 0.8, rng:NextNumber(-1, 1)), if rng:NextNumber() < 0.5 then SKY.Leaf else SKY.LeafLight, { CanCollide = false })
+	end
+end
+
+local function birdFlock(ctx, center: Vector3)
+	local rng = ctx.Rng
+	for _ = 1, rng:NextInteger(3, 6) do
+		local p = center + Vector3.new(rng:NextNumber(-5, 5), rng:NextNumber(-2, 2), rng:NextNumber(-5, 5))
+		for _, side in { -1, 1 } do
+			ctx.Part({ Name = "Bird", Size = Vector3.new(1.2, 0.15, 0.4), CFrame = CFrame.new(p + Vector3.new(side * 0.5, 0, 0)) * CFrame.Angles(0, 0, math.rad(side * 25)), Color = Color3.fromRGB(60, 60, 80), CanCollide = false })
+		end
+	end
+end
+
+-- Islas gigantes a lo lejos (fuera de las paredes): sólo fondo, dan profundidad
+local function distantIslands(ctx)
+	local rng, o = ctx.Rng, ctx.Origin
+	for _, side in { -1, 1 } do
+		for z = ctx.ZStart + 10, ctx.ZStart + ctx.Length, 30 do
+			local x = side * rng:NextNumber(ctx.Width / 2 + 25, ctx.Width / 2 + 70)
+			local y = rng:NextNumber(-15, 25)
+			local w = rng:NextNumber(14, 26)
+			local c = o + Vector3.new(x, y, z + rng:NextNumber(-8, 8))
+			ctx.Part({ Name = "FarIsle", Size = Vector3.new(w, 2, w * 0.8), CFrame = CFrame.new(c), Color = SKY.Grass, Material = Enum.Material.Grass, CanCollide = false })
+			ctx.Part({ Name = "FarIsleDirt", Size = Vector3.new(w * 0.75, 5, w * 0.6), CFrame = CFrame.new(c - Vector3.new(0, 3.5, 0)), Color = SKY.Dirt, CanCollide = false })
+			ctx.Part({ Name = "FarIsleRock", Size = Vector3.new(w * 0.4, 6, w * 0.3), CFrame = CFrame.new(c - Vector3.new(0, 9, 0)), Color = SKY.Rock, Material = Enum.Material.Slate, CanCollide = false })
+			for _ = 1, rng:NextInteger(1, 3) do
+				skyTree(ctx, c + Vector3.new(rng:NextNumber(-w / 3, w / 3), 1, rng:NextNumber(-w / 4, w / 4)))
+			end
+			if rng:NextNumber() < 0.4 then
+				skyWaterfall(ctx, c + Vector3.new(0, 1, 0))
+			end
+		end
+	end
+end
+
 function Sky.Decorate(ctx)
 	local o, rng, w = ctx.Origin, ctx.Rng, ctx.Width
 	if ctx.Floor then
 		ctx.Floor.Transparency = 1 -- sigue sólido: protege de caídas durante la persecución
 	end
+	-- Paredes laterales invisibles (siguen sólidas) para ver el cielo y las islas lejanas
+	for _, child in ctx.Folder:GetChildren() do
+		if child.Name == "Wall" and child:IsA("BasePart") then
+			child.Transparency = 1
+		end
+	end
+	distantIslands(ctx)
 
 	local islands = skyIslands(ctx)
 	ctx.Islands = islands
@@ -450,6 +571,12 @@ function Sky.Decorate(ctx)
 		{ Fn = function(c, base)
 			cloudPuff(c, base, 1, rng:NextInteger(3, 5))
 		end, Size = 8, Weight = 3, Height = { 16, 26 } },
+		{ Fn = flowerPatch, Size = 5, Weight = 4, Ground = true },
+		{ Fn = bush, Size = 4, Weight = 3, Ground = true },
+		{ Fn = skyRainbow, Size = 6, Weight = 1, Ground = true, MinX = 24 },
+		{ Fn = hotAirBalloon, Size = 8, Weight = 1, Height = { 20, 30 } },
+		{ Fn = floatingCrystal, Size = 4, Weight = 2, Height = { 6, 16 } },
+		{ Fn = birdFlock, Size = 10, Weight = 1, Height = { 24, 34 } },
 	}
 	local total = 0
 	for _, k in kinds do
@@ -466,7 +593,7 @@ function Sky.Decorate(ctx)
 			end
 		end
 		for _ = 1, 6 do
-			local x, z = findSpot(ctx, chosen.Size)
+			local x, z = findSpot(ctx, chosen.Size, chosen.MinX)
 			if x and (not chosen.Ground or onIsland(islands, z, chosen.Size / 2 + 1)) then
 				local y = if chosen.Height then rng:NextNumber(chosen.Height[1], chosen.Height[2]) else 0
 				chosen.Fn(ctx, o + Vector3.new(x, y, z))
