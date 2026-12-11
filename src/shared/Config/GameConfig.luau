@@ -78,11 +78,11 @@ return {
 	-- La cama es la "caminadora": dormir sube tu velocidad
 	Bed = {
 		TickSeconds = 1,
-		BaseGainPerTick = 0.07, -- ~14 s dormido = +1 de velocidad en nivel 0
-		GainPerLevel = 0.5, -- cada nivel suma +50% a la ganancia base
+		BaseGainPerTick = 0.03, -- nivel 0: ~33 s dormido = +1 de velocidad (x2 con sueño profundo)
+		GainPerLevel = 0.25, -- cada nivel suma +25% a la ganancia base
 		MaxLevel = 50,
 		UpgradeBaseCost = 25,
-		UpgradeCostGrowth = 1.55,
+		UpgradeCostGrowth = 1.8, -- cada nivel cuesta 80% más que el anterior
 		SleepRadius = 7, -- si te alejas más de esto de la cama, despiertas
 		LieOffset = Vector3.new(0, 1.6, 0.6), -- posición del jugador acostado respecto al colchón
 	},
@@ -148,7 +148,7 @@ return {
 		BaseSpeed = 60, -- velocidad necesaria para el 1er renacer
 		SpeedPerRebirth = 15, -- +15 por cada renacer
 		MaxSpeed = 130, -- tope (por arriba de esto ya no sirve más velocidad)
-		BonusPerRebirth = 0.5, -- cada renacer: +50% velocidad al dormir
+		BonusPerRebirth = 0.5, -- cada renacer: +50% velocidad al dormir y +50% Zzz
 		-- Títulos sobre la cabeza según renacimientos (Min = renacimientos necesarios)
 		Titles = {
 			{ Min = 0, Key = "title.sleepyhead", Color = Color3.fromRGB(200, 200, 230) },

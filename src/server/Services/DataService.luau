@@ -118,7 +118,7 @@ function DataService.income(player: Player): number
 	for _, jar in data.Jars do
 		total += Formulas.dreamZps(jar.Dream, jar.Rarity, jar.World)
 	end
-	return total * DataService.passValue(player, "ZzzMultiplier", 1)
+	return total * DataService.passValue(player, "ZzzMultiplier", 1) * Formulas.rebirthMultiplier(data.Rebirths or 0)
 end
 
 function DataService.speedBonus(player: Player): number

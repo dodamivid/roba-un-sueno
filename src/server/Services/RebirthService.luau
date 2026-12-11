@@ -17,6 +17,7 @@ local Cosmetics = require(Shared.Config.Cosmetics)
 local DataService = require(script.Parent.DataService)
 local StealService = require(script.Parent.StealService)
 local BedService = require(script.Parent.BedService)
+local PlotService = require(script.Parent.PlotService)
 
 local RebirthService = {}
 
@@ -50,10 +51,14 @@ function RebirthService.rebirth(player: Player): boolean
 		d.Rebirths = (d.Rebirths or 0) + gain
 		d.Speed = 0
 		d.Zzz = GameConfig.Player.StartingZzz
+		-- también se reinician la cama y los sueños (conservas frascos comprados, pases, almohadas y estelas)
+		d.BedLevel = 0
+		d.Jars = {}
 	end)
 	local rebirths = data.Rebirths
 	notify(player, "notify.rebirth", { n = rebirths, mult = Formulas.rebirthMultiplier(rebirths) })
 	-- Directo a tu cama, ya dormido, para empezar a ganar velocidad con el nuevo bonus
+	PlotService.refresh(player) -- vacía los frascos en tu cuarto
 	BedService.sendToBed(player)
 	if rankStore then
 		task.spawn(pcall, function()
