@@ -246,7 +246,7 @@ return {
 
 	Layout = {
 		Origin = Vector3.new(0, 0, 0),
-		PlotCount = 6,
+		PlotCount = 8, -- cuartos = jugadores por servidor (pon el mismo número en el Dashboard)
 		PlotSize = Vector3.new(44, 1, 40),
 		PlotSpacing = 6,
 		HallDepth = 40, -- pasillo entre los cuartos y el primer mundo
