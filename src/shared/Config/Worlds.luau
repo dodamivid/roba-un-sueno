@@ -10,7 +10,7 @@ return {
 		Length = 210,
 		NightmareId = "StitchedTeddy",
 		NightmareSpeed = 21,
-		WakeDelay = 2.3, -- segundos de ventaja antes de que la pesadilla te persiga
+		WakeDelay = 1.2, -- segundos de ventaja antes de que la pesadilla te persiga
 		Multiplier = 1,
 		Dreams = { "ToothyCloud", "GummyBunny", "JellyMoon" },
 		Theme = {
@@ -26,7 +26,7 @@ return {
 		Length = 210,
 		NightmareId = "StormCrow",
 		NightmareSpeed = 31,
-		WakeDelay = 2,
+		WakeDelay = 1.1,
 		Multiplier = 3,
 		Dreams = { "ButterFish", "SleepyComet", "CloudWhale" },
 		Theme = {
@@ -42,7 +42,7 @@ return {
 		Length = 210,
 		NightmareId = "SpringClown",
 		NightmareSpeed = 41,
-		WakeDelay = 1.8,
+		WakeDelay = 1,
 		Multiplier = 9,
 		Dreams = { "GalaxyCat", "MusicBoxOwl", "LostBalloon" },
 		Theme = {
@@ -58,7 +58,7 @@ return {
 		Length = 210,
 		NightmareId = "FacelessTeacher",
 		NightmareSpeed = 52,
-		WakeDelay = 1.8,
+		WakeDelay = 1,
 		Multiplier = 27,
 		Dreams = { "PaperPlane", "PencilDragon", "GoldStar" },
 		Theme = {
@@ -74,7 +74,7 @@ return {
 		Length = 210,
 		NightmareId = "VoidJelly",
 		NightmareSpeed = 64,
-		WakeDelay = 1.8,
+		WakeDelay = 0.9,
 		Multiplier = 80,
 		Dreams = { "StarTurtle", "NebulaOctopus", "MoonSeal" },
 		Theme = {
@@ -90,7 +90,7 @@ return {
 		Length = 210,
 		NightmareId = "UnderBedMonster",
 		NightmareSpeed = 77,
-		WakeDelay = 1.6,
+		WakeDelay = 0.9,
 		Multiplier = 250,
 		Dreams = { "SleepyClock", "CuteGhost", "MagicLantern" },
 		Theme = {
@@ -106,7 +106,7 @@ return {
 		Length = 210,
 		NightmareId = "SleepwalkerShroom",
 		NightmareSpeed = 90,
-		WakeDelay = 1.6,
+		WakeDelay = 0.8,
 		Multiplier = 700,
 		Dreams = { "GlowSnail", "MushroomFairy", "MossFrog" },
 		Theme = {
@@ -122,7 +122,7 @@ return {
 		Length = 210,
 		NightmareId = "SandMan",
 		NightmareSpeed = 105,
-		WakeDelay = 1.5,
+		WakeDelay = 0.8,
 		Multiplier = 2000,
 		Dreams = { "HourglassCat", "CactusPillow", "DuneFox" },
 		Theme = {
@@ -138,7 +138,7 @@ return {
 		Length = 210,
 		NightmareId = "FrostYeti",
 		NightmareSpeed = 119,
-		WakeDelay = 1.4,
+		WakeDelay = 0.7,
 		Multiplier = 6000,
 		Dreams = { "SnowPenguin", "IceDrake", "AuroraFox" },
 		Theme = {
@@ -154,7 +154,7 @@ return {
 		Length = 210,
 		NightmareId = "NightmareKing",
 		NightmareSpeed = 134,
-		WakeDelay = 1.3,
+		WakeDelay = 0.7,
 		Multiplier = 20000,
 		Dreams = { "StarCrown", "DreamPhoenix", "RainbowUnicorn" },
 		Theme = {
