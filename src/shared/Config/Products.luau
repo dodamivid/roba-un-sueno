@@ -17,10 +17,10 @@ return {
 
 	DevProducts = {
 		-- Paquetes de Zzz: dan N segundos de tu producción actual (mínimo MinAmount)
-		ZzzSmall = { Id = 0, Kind = "ZzzSeconds", Seconds = 300, MinAmount = 250, Icon = "💤", Image = 112828212420141, Color = Color3.fromRGB(255, 220, 120) },
-		ZzzBig = { Id = 0, Kind = "ZzzSeconds", Seconds = 1800, MinAmount = 2000, Icon = "💰", Image = 102358022390041, Color = Color3.fromRGB(255, 180, 60) },
-		WarmMilk = { Id = 0, Kind = "SpeedBoost", Bonus = 25, Duration = 600, Icon = "🥛", Image = 111636483134408, Color = Color3.fromRGB(150, 200, 255) },
-		DreamCatcher = { Id = 0, Kind = "SafeSteal", Charges = 3, Icon = "🕸️", Image = 137048070413843, Color = Color3.fromRGB(200, 140, 255) },
+		ZzzSmall = { Id = 3742898368, Kind = "ZzzSeconds", Seconds = 300, MinAmount = 250, Icon = "💤", Image = 112828212420141, Color = Color3.fromRGB(255, 220, 120) },
+		ZzzBig = { Id = 3742899007, Kind = "ZzzSeconds", Seconds = 1800, MinAmount = 2000, Icon = "💰", Image = 102358022390041, Color = Color3.fromRGB(255, 180, 60) },
+		WarmMilk = { Id = 3742899314, Kind = "SpeedBoost", Bonus = 25, Duration = 600, Icon = "🥛", Image = 111636483134408, Color = Color3.fromRGB(150, 200, 255) },
+		DreamCatcher = { Id = 3742899563, Kind = "SafeSteal", Charges = 3, Icon = "🕸️", Image = 137048070413843, Color = Color3.fromRGB(200, 140, 255) },
 	},
 
 	-- Íconos de las mejoras con Zzz y de los mundos
